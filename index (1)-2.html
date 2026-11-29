@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambivalence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@700&display=swap" rel="stylesheet">
   <style>
     html, body {
       height: 100%;
@@ -16,7 +19,10 @@
       overflow: hidden;
     }
 
-    /* Start screen  */
+    /*
+      Start screen — layout from Figma frame "MacBook Air - 5" (1280×832).
+      Positions use % so the scene scales with the window.
+    */
     #titleScreen {
       position: fixed;
       inset: 0;
@@ -25,61 +31,208 @@
     }
     #titleScreen[hidden] { display: none; }
     body.title-visible main { display: none; }
+
     .title-scene {
       position: relative;
       width: 100%;
       height: 100%;
       background: #bde773;
     }
-    .title-scene .title-sky,
-    .title-scene img,
-    .title-scene h1,
-    .title-scene .title-datacenter,
-    .title-scene button { position: absolute; }
-    .title-river { left: -6%; top: 12%; width: 84%; z-index: 0; }
-    .title-sky { top: 0; left: 0; width: 100%; height: 17%; background: #b9f8ff; z-index: 1; }
-    .title-sun { right: 8%; top: 5%; width: 2.4%; }
-    .title-heading img { left: 0; top: 21%; width: 54%; }
-    .title-heading h1 {
-      left: 9%;
-      top: 23%;
-      margin: 0;
-      font-family: Georgia, serif;
-      font-size: clamp(2.5rem, 7.4vw, 6rem);
-      color: #202c0b;
+
+    /* Sky strip */
+    .title-sky {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 17.07%;
+      background: #b9f8ff;
+      z-index: 1;
     }
-    .title-tree { width: 6.8%; }
-    .title-tree.t1 { left: 44.5%; top: 54.3%; }
-    .title-tree.t2 { left: 91.8%; top: 62.5%; }
-    .title-tree.t3 { left: 37.7%; top: 49.2%; }
-    .title-tree.t4 { left: 48.1%; top: 58.3%; }
-    .title-tree.t5 { left: 44.1%; top: 67.1%; }
-    .title-tree.t6 { left: 31.4%; top: 59.3%; }
-    .title-house { width: 8.6%; }
-    .title-house.h1 { right: 12%; top: 21%; }
-    .title-house.h2 { right: 6%; top: 25%; }
-    .title-datacenter {
-      right: 6%;
-      top: 44%;
-      width: 25%;
-      height: 31%;
-      background: #847f75;
-      border-top: 12px solid #565045;
+
+    /* Sun — yellow circle */
+    .title-sun {
+      position: absolute;
+      left: 86.09%;
+      top: 4.81%;
+      width: 2.42%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #ffeb33;
       z-index: 2;
     }
-    .title-tree { z-index: 3; }
-    .title-house, .title-start, .title-heading, .title-sun { z-index: 4; }
+
+    /*
+      River — simplified from Figma's curved ribbon (no SVG).
+      One rounded shape + clip-path outline.
+    */
+    .title-river {
+      position: absolute;
+      left: -5.78%;
+      top: 11.78%;
+      width: 84.7%;
+      height: 29.6%;
+      background: #c1ffd7;
+      border-radius: 200px;
+      transform: rotate(-7deg);
+      clip-path: polygon(
+        0% 92%, 12% 78%, 28% 82%, 42% 62%, 58% 68%,
+        74% 42%, 90% 28%, 100% 22%,
+        100% 38%, 92% 52%, 76% 68%, 58% 82%, 38% 90%, 18% 96%, 0% 100%
+      );
+      z-index: 0;
+    }
+
+    /* Gray title plate + "Ambivalence" */
+    .title-heading {
+      position: absolute;
+      left: 0;
+      top: 20.79%;
+      width: 62.3%;
+      height: 16.6%;
+      z-index: 3;
+    }
+    .title-banner {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 86.8%;
+      height: 100%;
+      background: #999999;
+      /* Black notch at bottom-right (from Figma) */
+      clip-path: polygon(0 0, 100% 0, 100% 38%, 88% 100%, 0 100%);
+    }
+    .title-heading h1 {
+      position: absolute;
+      left: 14%;
+      top: 11%;
+      margin: 0;
+      font-family: "Crimson Pro", Georgia, serif;
+      font-weight: 700;
+      font-size: clamp(2.75rem, 7.5vw, 6rem);
+      letter-spacing: -0.06em;
+      color: #202c0b;
+    }
+
+    /* Start button */
     .title-start {
-      left: 10%;
-      top: 66%;
+      position: absolute;
+      left: 10.08%;
+      top: 65.87%;
+      z-index: 5;
       border: none;
       border-radius: 8px;
       padding: 8px 20px;
       background: rgba(251, 251, 251, 0.6);
-      font-size: clamp(1.5rem, 3.7vw, 3rem);
+      font-family: Arial, sans-serif;
+      font-size: clamp(1.5rem, 3.75vw, 3rem);
       font-weight: 600;
       color: #202c0b;
       cursor: pointer;
+    }
+
+    /* Simple tree: oval leaves + rectangle trunk */
+    .title-tree {
+      position: absolute;
+      width: 6.8%;
+      height: 15.3%;
+      z-index: 3;
+    }
+    .title-tree .tree-leaves {
+      width: 100%;
+      height: 58%;
+      background: #808d65;
+      border-radius: 50%;
+    }
+    .title-tree .tree-trunk {
+      width: 26%;
+      height: 44%;
+      margin: -6% auto 0;
+      background: #6d5f3e;
+    }
+    .title-tree.t1 { left: 44.53%; top: 54.33%; }
+    .title-tree.t2 { left: 91.8%;  top: 62.5%;  }
+    .title-tree.t3 { left: 37.73%; top: 49.16%; }
+    .title-tree.t4 { left: 48.13%; top: 58.29%; }
+    .title-tree.t5 { left: 44.06%; top: 67.07%; }
+    .title-tree.t6 { left: 31.41%; top: 59.25%; }
+
+    /* Simple house: triangle roof (CSS borders) + square wall */
+    .title-house {
+      position: absolute;
+      width: 8.72%;
+      height: 14.8%;
+      z-index: 4;
+    }
+    .title-house .house-wall {
+      position: absolute;
+      bottom: 0;
+      left: 18%;
+      width: 64%;
+      height: 50%;
+      background: #fdf2db;
+    }
+    .title-house .house-roof {
+      position: absolute;
+      top: 8%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 2.4em solid transparent;
+      border-right: 2.4em solid transparent;
+      border-bottom: 2.1em solid #5e5a57;
+    }
+    .title-house.h1 { left: 81.64%; top: 20.79%; }
+    .title-house.h2 { left: 86.48%; top: 24.52%; }
+
+    /* Data center — gray blocks from Figma */
+    .title-dc-cap {
+      position: absolute;
+      height: 1.8%;
+      background: #565045;
+      z-index: 2;
+    }
+    .title-dc-cap.c1 { left: 55.31%; top: 41.95%; width: 6.8%; }
+    .title-dc-cap.c2 { left: 63.91%; top: 41.95%; width: 6.8%; }
+    .title-dc-cap.c3 { left: 72.5%;  top: 41.95%; width: 6.88%; }
+    .title-dc-cap.wing {
+      left: 80.08%;
+      top: 56.85%;
+      width: 14.38%;
+    }
+
+    .title-dc-main {
+      position: absolute;
+      left: 54.69%;
+      top: 43.63%;
+      width: 25.4%;
+      height: 31.1%;
+      background: #847f75;
+      z-index: 2;
+    }
+    .title-dc-stripe {
+      position: absolute;
+      top: 0;
+      width: 0.47%;
+      height: 100%;
+      background: #777267;
+    }
+    .title-dc-stripe.s1 { left: 2.46%; }
+    .title-dc-stripe.s2 { left: 27.38%; }
+    .title-dc-stripe.s3 { left: 36.31%; }
+    .title-dc-stripe.s4 { left: 61.23%; }
+    .title-dc-stripe.s5 { left: 70.15%; }
+    .title-dc-stripe.s6 { left: 95.38%; }
+
+    .title-dc-wing {
+      position: absolute;
+      left: 80.08%;
+      top: 58.65%;
+      width: 15.16%;
+      height: 16.1%;
+      background: #847f75;
+      z-index: 2;
     }
 
     /* Game map and UI */
@@ -176,23 +329,40 @@
 <body class="title-visible">
 <section id="titleScreen">
   <div class="title-scene">
-    <canvas class="title-river asset-canvas" data-asset="river" data-state="1" width="1000" height="220" aria-hidden="true"></canvas>
+    <div class="title-river" aria-hidden="true"></div>
     <div class="title-sky"></div>
-    <canvas class="title-sun asset-canvas" data-asset="sun" width="64" height="64" aria-hidden="true"></canvas>
+    <div class="title-sun" aria-hidden="true"></div>
+
     <div class="title-heading">
-      <canvas class="asset-canvas" data-asset="banner" width="720" height="120" aria-hidden="true"></canvas>
+      <div class="title-banner" aria-hidden="true"></div>
       <h1>Ambivalence</h1>
     </div>
-    <canvas class="title-tree t1 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
-    <canvas class="title-tree t3 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
-    <canvas class="title-tree t4 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
-    <canvas class="title-tree t5 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
-    <canvas class="title-tree t6 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
-    <div class="title-datacenter"></div>
-    <canvas class="title-tree t2 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
-    <canvas class="title-house h1 asset-canvas" data-asset="house" width="72" height="96" aria-hidden="true"></canvas>
-    <canvas class="title-house h2 asset-canvas" data-asset="house" width="72" height="96" aria-hidden="true"></canvas>
+
     <button type="button" class="title-start" onclick="startGame()">Start</button>
+
+    <div class="title-dc-cap c1" aria-hidden="true"></div>
+    <div class="title-dc-cap c2" aria-hidden="true"></div>
+    <div class="title-dc-cap c3" aria-hidden="true"></div>
+    <div class="title-dc-cap wing" aria-hidden="true"></div>
+    <div class="title-dc-main" aria-hidden="true">
+      <div class="title-dc-stripe s1"></div>
+      <div class="title-dc-stripe s2"></div>
+      <div class="title-dc-stripe s3"></div>
+      <div class="title-dc-stripe s4"></div>
+      <div class="title-dc-stripe s5"></div>
+      <div class="title-dc-stripe s6"></div>
+    </div>
+    <div class="title-dc-wing" aria-hidden="true"></div>
+
+    <div class="title-tree t3" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+    <div class="title-tree t6" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+    <div class="title-tree t1" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+    <div class="title-tree t4" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+    <div class="title-tree t5" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+    <div class="title-tree t2" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+
+    <div class="title-house h1" aria-hidden="true"><div class="house-roof"></div><div class="house-wall"></div></div>
+    <div class="title-house h2" aria-hidden="true"><div class="house-roof"></div><div class="house-wall"></div></div>
   </div>
 </section>
 
@@ -468,7 +638,7 @@ function drawDataCenter() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  initSceneAssetCanvases(document);
+  initSceneAssetCanvases(document.getElementById("gameScreen"));
 });
 </script>
 </body>
