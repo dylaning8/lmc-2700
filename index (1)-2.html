@@ -487,13 +487,6 @@
       font-size: clamp(1.1rem, 2.4vw, 1.6rem);
     }
     .hud-left p { margin: 4px 0; }
-    .hud-right {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      text-align: right;
-    }
-    .hud-right p { margin: 4px 0; }
     .hud-bottom {
       position: absolute;
       left: 12px;
@@ -598,12 +591,6 @@
         <div class="hud-block hud-left">
           <h1>Ambivalence</h1>
           <p id="turnInfo">Turn 1/12</p>
-          <p id="levelInfo">Level 1/5</p>
-        </div>
-        <div class="hud-block hud-right">
-          <p id="moneyStat">Money: $200</p>
-          <p id="waterStat">Water: 100</p>
-          <p id="approvalStat">Approval: 80</p>
         </div>
         <div class="hud-bottom hud-block">
           <p id="message" role="status"></p>
@@ -1285,10 +1272,6 @@ function refreshButtonStates() {
 
 function updateScreen(message, refreshButtonStatesFlag) {
   document.getElementById("turnInfo").textContent = "Turn " + turn + "/12";
-  document.getElementById("levelInfo").textContent = "Level " + level + "/5";
-  document.getElementById("moneyStat").textContent = "Money: $" + money;
-  document.getElementById("waterStat").textContent = "Water: " + water;
-  document.getElementById("approvalStat").textContent = "Approval: " + approval;
   document.getElementById("message").textContent = message;
 
   if (!refreshButtonStatesFlag) return;
