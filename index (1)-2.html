@@ -318,8 +318,16 @@
     }
     .dc-platform,
     .dc-row,
-    .dc-unit,
+    .dc-unit {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    /* Wings use inset:0 only to position cap/body — must not steal map clicks */
     .dc-wing {
+      pointer-events: none;
+    }
+    .dc-wing .dc-cap,
+    .dc-wing .dc-body {
       pointer-events: auto;
       cursor: pointer;
     }
@@ -876,6 +884,44 @@ function openMapPopup(kind, anchorEl, clickEvent) {
   refreshButtonStates();
 }
 
+function findMapHit(clientX, clientY) {
+  const stack = document.elementsFromPoint(clientX, clientY);
+  for (let i = 0; i < stack.length; i++) {
+    const el = stack[i];
+    if (!el.closest(".game-scene")) {
+      continue;
+    }
+    if (el.closest(".map-popup") || el.closest(".hud-block")) {
+      continue;
+    }
+
+    const tree = el.closest(".map-tree");
+    if (tree) {
+      return { kind: "tree", anchor: tree };
+    }
+
+    const house = el.closest(".map-house");
+    if (house) {
+      return { kind: "house", anchor: house };
+    }
+
+    if (el.closest("#riverWrap")) {
+      return { kind: "river", anchor: document.getElementById("riverWrap") };
+    }
+
+    const dcPart = el.closest(
+      ".dc-platform, .dc-row, .dc-unit, .dc-cap, .dc-body"
+    );
+    if (dcPart && dcPart.closest("#dataCenter")) {
+      const anchor =
+        document.querySelector(".dc-row") ||
+        document.querySelector(".dc-platform");
+      return { kind: "datacenter", anchor: anchor };
+    }
+  }
+  return null;
+}
+
 function handleGameSceneClick(e) {
   if (e.target.closest(".hud-block")) {
     return;
@@ -884,30 +930,9 @@ function handleGameSceneClick(e) {
     return;
   }
 
-  const tree = e.target.closest(".map-tree");
-  if (tree) {
-    openMapPopup("tree", tree, e);
-    return;
-  }
-
-  const house = e.target.closest(".map-house");
-  if (house) {
-    openMapPopup("house", house, e);
-    return;
-  }
-
-  const riverWrap = e.target.closest("#riverWrap");
-  if (riverWrap) {
-    openMapPopup("river", riverWrap, e);
-    return;
-  }
-
-  const dcHit = e.target.closest(
-    ".dc-platform, .dc-row, .dc-unit, .dc-wing"
-  );
-  if (dcHit) {
-    const anchor = document.querySelector(".dc-row") || dcHit;
-    openMapPopup("datacenter", anchor, e);
+  const hit = findMapHit(e.clientX, e.clientY);
+  if (hit) {
+    openMapPopup(hit.kind, hit.anchor, e);
     return;
   }
 
