@@ -755,16 +755,14 @@ function makePerson(mood) {
   return person;
 }
 
-function moodForPersonIndex(index, count, approvalValue) {
-  const nHappy = Math.round((approvalValue / 100) * count);
-  const nAngry = Math.round(((100 - approvalValue) / 100) * count);
-  if (index < nHappy) {
+function communityMood(approvalValue) {
+  if (approvalValue > 66.67) {
     return "happy";
   }
-  if (index >= count - nAngry) {
-    return "angry";
+  if (approvalValue > 33.33) {
+    return "neutral";
   }
-  return "neutral";
+  return "angry";
 }
 
 function applyPersonPosition(person) {
@@ -774,7 +772,7 @@ function applyPersonPosition(person) {
 
 function updatePeopleMoods(approvalValue) {
   for (let i = 0; i < peopleRoster.length; i++) {
-    const mood = moodForPersonIndex(i, peopleRoster.length, approvalValue);
+    const mood = communityMood(approvalValue);
     peopleRoster[i].el.className = "map-person mood-" + mood;
   }
 }
@@ -808,7 +806,7 @@ function setupPeople() {
   }
 
   for (let i = 0; i < PEOPLE_COUNT; i++) {
-    const mood = moodForPersonIndex(i, PEOPLE_COUNT, approval);
+    const mood = communityMood(approval);
     const el = makePerson(mood);
     const walker = {
       el: el,
