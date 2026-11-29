@@ -309,6 +309,76 @@
       cursor: pointer;
     }
 
+    /* Community people (Figma nodes 59:11 happy, 59:12 neutral, 59:22 angry) */
+    .people-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+  .map-person {
+    position: absolute;
+    width: 1.72%;
+    height: 8.3%;
+    min-width: 14px;
+    min-height: 40px;
+  }
+  .map-person .person-body {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 100%;
+    height: 67%;
+    background: #5167a9;
+    border-radius: 4px;
+  }
+  .map-person .person-head {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    width: 114%;
+    height: 36%;
+    border-radius: 50%;
+  }
+  .map-person .person-eye {
+    position: absolute;
+    top: 38%;
+    width: 20%;
+    height: 12%;
+    border-radius: 50%;
+  }
+  .map-person .person-eye.left { left: 28%; }
+  .map-person .person-eye.right { right: 28%; }
+  .map-person .person-mouth {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 44%;
+    height: 22%;
+    border: 2px solid transparent;
+    border-radius: 50%;
+  }
+  .map-person.mood-happy .person-head { background: #efe6c8; }
+  .map-person.mood-happy .person-eye { background: #4a3828; }
+  .map-person.mood-happy .person-mouth {
+    top: 52%;
+    border-bottom: 2px solid #4a3828;
+  }
+
+  .map-person.mood-neutral .person-head { background: #f7df8a; }
+  .map-person.mood-neutral .person-eye { background: #c8a115; }
+  .map-person.mood-neutral .person-mouth { display: none; }
+
+  .map-person.mood-angry .person-head { background: #c63f24; }
+  .map-person.mood-angry .person-eye { background: #601000; }
+  .map-person.mood-angry .person-mouth {
+    top: 62%;
+    border-top: 2px solid #601000;
+    transform: translateX(-50%) scaleY(-1);
+  }
+
     /* Data center grows by level (divs match old canvas layout) */
     .game-datacenter {
       position: absolute;
@@ -564,6 +634,7 @@
   <section id="gameScreen" hidden>
     <div class="game-scene">
       <div class="game-field" aria-hidden="true"></div>
+      <div id="peopleLayer" class="people-layer" aria-hidden="true"></div>
       <div id="treeLayer" class="tree-layer"></div>
       <div id="houseLayer" class="house-layer"></div>
       <div class="river-wrap" id="riverWrap" role="button" tabindex="0" aria-label="River stats">
@@ -658,6 +729,103 @@ const houseSpots = [
   [85, 467], [880, 91], [942, 122], [530, 615], [624, 584],
   [662, 677], [1008, 661], [1106, 600]
 ];
+
+const PEOPLE_COUNT = 14;
+const peopleRoster = [];
+let peopleWanderActive = false;
+
+function makePerson(mood) {
+  const person = document.createElement("div");
+  person.className = "map-person mood-" + mood;
+  person.setAttribute("aria-hidden", "true");
+  person.innerHTML =
+    '<div class="person-head">' +
+    '<span class="person-eye left"></span>' +
+    '<span class="person-eye right"></span>' +
+    '<span class="person-mouth"></span>' +
+    "</div>" +
+    '<div class="person-body"></div>';
+  return person;
+}
+
+function moodForPersonIndex(index, count, approvalValue) {
+  const nHappy = Math.round((approvalValue / 100) * count);
+  const nAngry = Math.round(((100 - approvalValue) / 100) * count);
+  if (index < nHappy) {
+    return "happy";
+  }
+  if (index >= count - nAngry) {
+    return "angry";
+  }
+  return "neutral";
+}
+
+function applyPersonPosition(person) {
+  person.el.style.left = person.x + "%";
+  person.el.style.top = person.y + "%";
+}
+
+function updatePeopleMoods(approvalValue) {
+  for (let i = 0; i < peopleRoster.length; i++) {
+    const mood = moodForPersonIndex(i, peopleRoster.length, approvalValue);
+    peopleRoster[i].el.className = "map-person mood-" + mood;
+  }
+}
+
+function tickPeopleWander() {
+  const gameOn = !document.getElementById("gameScreen").hidden;
+  if (gameOn) {
+    for (let i = 0; i < peopleRoster.length; i++) {
+      const person = peopleRoster[i];
+      person.x += person.vx;
+      person.y += person.vy;
+      if (person.x < 3 || person.x > 90) {
+        person.vx *= -1;
+      }
+      if (person.y < 48 || person.y > 86) {
+        person.vy *= -1;
+      }
+      person.x = Math.max(3, Math.min(90, person.x));
+      person.y = Math.max(48, Math.min(86, person.y));
+      applyPersonPosition(person);
+    }
+  }
+  requestAnimationFrame(tickPeopleWander);
+}
+
+function setupPeople() {
+  const layer = document.getElementById("peopleLayer");
+  if (peopleRoster.length > 0) {
+    updatePeopleMoods(approval);
+    return;
+  }
+
+  for (let i = 0; i < PEOPLE_COUNT; i++) {
+    const mood = moodForPersonIndex(i, PEOPLE_COUNT, approval);
+    const el = makePerson(mood);
+    const walker = {
+      el: el,
+      x: 8 + Math.random() * 78,
+      y: 52 + Math.random() * 30,
+      vx: (Math.random() - 0.5) * 0.018,
+      vy: (Math.random() - 0.5) * 0.018
+    };
+    if (Math.abs(walker.vx) < 0.004) {
+      walker.vx = walker.vx < 0 ? -0.006 : 0.006;
+    }
+    if (Math.abs(walker.vy) < 0.004) {
+      walker.vy = walker.vy < 0 ? -0.006 : 0.006;
+    }
+    peopleRoster.push(walker);
+    applyPersonPosition(walker);
+    layer.appendChild(el);
+  }
+
+  if (!peopleWanderActive) {
+    peopleWanderActive = true;
+    requestAnimationFrame(tickPeopleWander);
+  }
+}
 
 function waterArtLevel(water) {
   if (water >= 80) return 1;
@@ -1232,6 +1400,7 @@ function startGame() {
   document.getElementById("titleScreen").hidden = true;
   document.getElementById("gameScreen").hidden = false;
   setupMapDecor();
+  setupPeople();
   clearMapInlineStyles();
   snapMapToShownState();
   updateScreen("Choose an action or end the turn to earn money.", true);
@@ -1333,6 +1502,7 @@ function refreshButtonStates() {
 function updateScreen(message, refreshButtonStatesFlag) {
   document.getElementById("turnInfo").textContent = "Turn " + turn + "/12";
   document.getElementById("message").textContent = message;
+  updatePeopleMoods(approval);
 
   if (!refreshButtonStatesFlag) return;
   refreshButtonStates();
