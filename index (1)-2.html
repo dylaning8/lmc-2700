@@ -430,6 +430,30 @@
     }
     .map-popup-label { color: #000; }
     .map-popup-value { color: #626262; white-space: nowrap; }
+    .map-popup-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #cecece;
+      width: 100%;
+    }
+    .map-popup-actions[hidden] { display: none; }
+    .map-popup-actions button {
+      width: 100%;
+      padding: 8px 10px;
+      cursor: pointer;
+      border: 1px solid #cecece;
+      border-radius: 6px;
+      background: #fff;
+      font-size: 0.95em;
+      text-align: left;
+    }
+    .map-popup-actions button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
 
     .game-hud {
       position: absolute;
@@ -470,16 +494,6 @@
       pointer-events: auto;
     }
     .hud-hint { margin: 0 0 8px; }
-    .hud-actions {
-      display: flex;
-      gap: 8px;
-      width: 100%;
-    }
-    .hud-actions button {
-      flex: 1;
-      padding: 10px 8px;
-      cursor: pointer;
-    }
     .hud-actions button:disabled { cursor: default; }
     .hud-extra {
       display: flex;
@@ -570,6 +584,7 @@
       <div id="mapPopup" class="map-popup" hidden role="dialog" aria-live="polite">
         <h2 id="mapPopupTitle" class="map-popup-title"></h2>
         <div id="mapPopupRows"></div>
+        <div id="mapPopupActions" class="map-popup-actions" hidden></div>
       </div>
       <div class="game-hud">
         <div class="hud-block hud-left">
@@ -584,12 +599,7 @@
         </div>
         <div class="hud-bottom hud-block">
           <p id="message" role="status"></p>
-          <p class="hud-hint">Choose up to one action, then end your turn.</p>
-          <div class="hud-actions">
-            <button id="expand" onclick="takeAction('expand')">Expand</button>
-            <button id="community" onclick="takeAction('community')">Help community ($30)</button>
-            <button id="cooling" onclick="takeAction('cooling')">Better cooling ($50)</button>
-          </div>
+          <p class="hud-hint">Click houses or the data center on the map for upgrades, then end your turn.</p>
           <div class="hud-extra">
             <button id="endTurn" onclick="endTurn()">End turn</button>
             <button type="button" onclick="startGame()">Restart</button>
@@ -611,6 +621,9 @@ let cooling, actionUsed, gameOver;
 let shownWater = 100;
 let shownLevel = 1;
 let sceneAnimating = false;
+
+let mapPopupKind = null;
+let mapPopupAnchor = null;
 
 const TURN_ANIMATION_MS = 3000;
 
@@ -706,6 +719,10 @@ function showMapPopup() {
 
 function hideMapPopup() {
   document.getElementById("mapPopup").setAttribute("hidden", "");
+  mapPopupKind = null;
+  mapPopupAnchor = null;
+  document.getElementById("mapPopupActions").setAttribute("hidden", "");
+  document.getElementById("mapPopupActions").innerHTML = "";
 }
 
 function fillMapPopup(title, rows) {
@@ -759,33 +776,104 @@ function positionMapPopup(anchorEl, clickEvent) {
   }
 }
 
-function openMapPopup(kind, anchorEl, clickEvent) {
-  let title = "";
-  let rows = [];
+function mapPopupContent(kind) {
   const w = water;
-
   if (kind === "tree") {
-    title = "Forest";
-    rows = [
-      { label: "Environmental health", value: environmentalHealthLabel(w) },
-      { label: "Biodiversity", value: biodiversityLabel(w) }
-    ];
-  } else if (kind === "river") {
-    title = "River";
-    rows = [{ label: "Valley water supply", value: String(w) }];
-  } else if (kind === "house") {
-    title = "Community";
-    rows = [{ label: "Approval", value: approval + "%" }];
-  } else if (kind === "datacenter") {
-    title = "Data center";
-    rows = [
-      { label: "Facility level", value: String(level) + " / 5" },
-      { label: "Your balance", value: "$" + money }
-    ];
+    return {
+      title: "Forest",
+      rows: [
+        { label: "Environmental health", value: environmentalHealthLabel(w) },
+        { label: "Biodiversity", value: biodiversityLabel(w) }
+      ]
+    };
+  }
+  if (kind === "river") {
+    return {
+      title: "River",
+      rows: [{ label: "Valley water supply", value: String(w) }]
+    };
+  }
+  if (kind === "house") {
+    return {
+      title: "Community",
+      rows: [{ label: "Approval", value: approval + "%" }]
+    };
+  }
+  if (kind === "datacenter") {
+    return {
+      title: "Data center",
+      rows: [
+        { label: "Facility level", value: String(level) + " / 5" },
+        { label: "Your balance", value: "$" + money }
+      ]
+    };
+  }
+  return { title: "", rows: [] };
+}
+
+function fillMapPopupActions(kind) {
+  const box = document.getElementById("mapPopupActions");
+  box.innerHTML = "";
+
+  if (kind === "datacenter") {
+    const expandBtn = document.createElement("button");
+    expandBtn.type = "button";
+    expandBtn.id = "expand";
+    expandBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      takeAction("expand");
+    });
+
+    const coolingBtn = document.createElement("button");
+    coolingBtn.type = "button";
+    coolingBtn.id = "cooling";
+    coolingBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      takeAction("cooling");
+    });
+
+    box.appendChild(expandBtn);
+    box.appendChild(coolingBtn);
+    box.removeAttribute("hidden");
+    return;
   }
 
-  fillMapPopup(title, rows);
+  if (kind === "house") {
+    const communityBtn = document.createElement("button");
+    communityBtn.type = "button";
+    communityBtn.id = "community";
+    communityBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      takeAction("community");
+    });
+    box.appendChild(communityBtn);
+    box.removeAttribute("hidden");
+    return;
+  }
+
+  box.setAttribute("hidden", "");
+}
+
+function refreshOpenMapPopup() {
+  if (mapPopupKind === null) return;
+  const popup = document.getElementById("mapPopup");
+  if (popup.hasAttribute("hidden")) return;
+
+  const content = mapPopupContent(mapPopupKind);
+  fillMapPopup(content.title, content.rows);
+  fillMapPopupActions(mapPopupKind);
+  refreshButtonStates();
+}
+
+function openMapPopup(kind, anchorEl, clickEvent) {
+  mapPopupKind = kind;
+  mapPopupAnchor = anchorEl;
+
+  const content = mapPopupContent(kind);
+  fillMapPopup(content.title, content.rows);
+  fillMapPopupActions(kind);
   positionMapPopup(anchorEl, clickEvent);
+  refreshButtonStates();
 }
 
 function handleGameSceneClick(e) {
@@ -1096,6 +1184,7 @@ function takeAction(action) {
 
   actionUsed = true;
   updateScreen("Action complete. Click End turn.", true);
+  refreshOpenMapPopup();
 }
 
 function endTurn() {
@@ -1133,13 +1222,43 @@ function endTurn() {
 }
 
 function setButtonsDisabled(disabled) {
-  document.getElementById("expand").disabled = disabled;
-  document.getElementById("community").disabled = disabled;
-  document.getElementById("cooling").disabled = disabled;
+  const expand = document.getElementById("expand");
+  const community = document.getElementById("community");
+  const coolingBtn = document.getElementById("cooling");
+  if (expand) expand.disabled = disabled;
+  if (community) community.disabled = disabled;
+  if (coolingBtn) coolingBtn.disabled = disabled;
   document.getElementById("endTurn").disabled = disabled;
 }
 
-function updateScreen(message, refreshButtonStates) {
+function refreshButtonStates() {
+  const expand = document.getElementById("expand");
+  if (expand) {
+    expand.textContent =
+      level === 5 ? "Maximum level" : "Expand ($" + level * 60 + ")";
+    expand.disabled =
+      gameOver || actionUsed || sceneAnimating || level === 5 || money < level * 60;
+  }
+
+  const community = document.getElementById("community");
+  if (community) {
+    community.textContent = "Help community ($30)";
+    community.disabled =
+      gameOver || actionUsed || sceneAnimating || money < 30;
+  }
+
+  const coolingBtn = document.getElementById("cooling");
+  if (coolingBtn) {
+    coolingBtn.textContent =
+      cooling ? "Cooling installed" : "Better cooling ($50)";
+    coolingBtn.disabled =
+      gameOver || actionUsed || sceneAnimating || cooling || money < 50;
+  }
+
+  document.getElementById("endTurn").disabled = gameOver || sceneAnimating;
+}
+
+function updateScreen(message, refreshButtonStatesFlag) {
   document.getElementById("turnInfo").textContent = "Turn " + turn + "/12";
   document.getElementById("levelInfo").textContent = "Level " + level + "/5";
   document.getElementById("moneyStat").textContent = "Money: $" + money;
@@ -1147,19 +1266,8 @@ function updateScreen(message, refreshButtonStates) {
   document.getElementById("approvalStat").textContent = "Approval: " + approval;
   document.getElementById("message").textContent = message;
 
-  if (!refreshButtonStates) return;
-
-  document.getElementById("expand").textContent =
-    level === 5 ? "Maximum level" : "Expand ($" + level * 60 + ")";
-  document.getElementById("expand").disabled =
-    gameOver || actionUsed || sceneAnimating || level === 5 || money < level * 60;
-  document.getElementById("community").disabled =
-    gameOver || actionUsed || sceneAnimating || money < 30;
-  document.getElementById("cooling").disabled =
-    gameOver || actionUsed || sceneAnimating || cooling || money < 50;
-  document.getElementById("cooling").textContent =
-    cooling ? "Cooling installed" : "Better cooling ($50)";
-  document.getElementById("endTurn").disabled = gameOver || sceneAnimating;
+  if (!refreshButtonStatesFlag) return;
+  refreshButtonStates();
 }
 
 document.addEventListener("DOMContentLoaded", function () {
