@@ -559,18 +559,42 @@
       bottom: 12px;
       pointer-events: auto;
     }
-    .hud-hint { margin: 0 0 8px; }
-    .hud-actions button:disabled { cursor: default; }
-    .hud-extra {
+    .hud-hint { margin: 0 0 6px; }
+    .hud-bottom-row {
       display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .hud-bottom-copy {
+      flex: 1;
+      min-width: 0;
+    }
+    .hud-bottom-actions {
+      display: flex;
+      flex-shrink: 0;
       align-items: center;
+      gap: 8px;
+      margin-left: auto;
     }
     .hud-extra button { padding: 8px 14px; cursor: pointer; }
+  .btn-primary {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      background: #202c0b;
+      color: #eef2df;
+      font-family: inherit;
+      font-size: 1.05em;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
     #message { margin: 0 0 6px; min-height: 1.2em; }
-    .hud-win { margin: 0; font-size: 0.9em; opacity: 0.85; }
+    .hud-win { margin: 8px 0 0; font-size: 0.9em; opacity: 0.85; }
   </style>
 </head>
 <body class="title-visible">
@@ -660,12 +684,18 @@
           <p id="turnInfo">Turn 1/12</p>
         </div>
         <div class="hud-bottom hud-block">
-          <p id="message" role="status"></p>
-          <p class="hud-hint">Click houses or the data center on the map for upgrades, then end your turn.</p>
-          <div class="hud-extra">
-            <button id="endTurn" onclick="endTurn()">End turn</button>
-            <button type="button" onclick="startGame()">Restart</button>
-            <p class="hud-win">Win: level 5 by turn 12, 30+ approval, 20+ water.</p>
+          <div class="hud-bottom-row">
+            <div class="hud-bottom-copy">
+              <p id="message" role="status"></p>
+              <p class="hud-hint">Click houses or the data center on the map for upgrades, then end your turn.</p>
+              <div class="hud-extra">
+                <button type="button" onclick="startGame()">Restart</button>
+              </div>
+              <p class="hud-win">Win: level 5 by turn 12, 30+ approval, 20+ water.</p>
+            </div>
+            <div class="hud-bottom-actions">
+              <button id="endTurn" type="button" class="btn-primary" onclick="endTurn()">End turn</button>
+            </div>
           </div>
         </div>
       </div>
