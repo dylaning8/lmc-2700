@@ -731,28 +731,44 @@ function fillMapPopup(title, rows) {
   }
 }
 
-function positionMapPopup(anchorEl) {
+function positionMapPopup(anchorEl, clickEvent) {
   const popup = document.getElementById("mapPopup");
   const scene = document.querySelector(".game-scene");
-  const anchor = anchorEl.getBoundingClientRect();
   const sceneBox = scene.getBoundingClientRect();
+  const anchor = anchorEl.getBoundingClientRect();
   popup.hidden = false;
-  let left = anchor.right - sceneBox.left + 8;
-  let top = anchor.top - sceneBox.top;
+
+  let left;
+  let top;
+  if (clickEvent) {
+    left = clickEvent.clientX - sceneBox.left + 8;
+    top = clickEvent.clientY - sceneBox.top;
+  } else {
+    left = anchor.right - sceneBox.left + 8;
+    top = anchor.top - sceneBox.top;
+  }
+
+  if (top < 8) {
+    top = anchor.bottom - sceneBox.top + 8;
+  }
+  left = Math.max(8, left);
+  top = Math.max(8, top);
+
   popup.style.left = left + "px";
   popup.style.top = top + "px";
-  const popupBox = popup.getBoundingClientRect();
-  if (popupBox.right > sceneBox.right - 8) {
-    left = anchor.left - sceneBox.left - popup.offsetWidth - 8;
-    popup.style.left = Math.max(8, left) + "px";
+
+  const maxLeft = sceneBox.width - popup.offsetWidth - 8;
+  const maxTop = sceneBox.height - popup.offsetHeight - 8;
+  if (left > maxLeft) {
+    left = Math.max(8, anchor.left - sceneBox.left - popup.offsetWidth - 8);
+    popup.style.left = left + "px";
   }
-  if (popupBox.bottom > sceneBox.bottom - 8) {
-    top = sceneBox.height - popup.offsetHeight - 8;
-    popup.style.top = Math.max(8, top) + "px";
+  if (top > maxTop) {
+    popup.style.top = Math.max(8, maxTop) + "px";
   }
 }
 
-function openMapPopup(kind, anchorEl) {
+function openMapPopup(kind, anchorEl, clickEvent) {
   if (sceneAnimating) return;
   let title = "";
   let rows = [];
@@ -779,7 +795,7 @@ function openMapPopup(kind, anchorEl) {
   }
 
   fillMapPopup(title, rows);
-  positionMapPopup(anchorEl);
+  positionMapPopup(anchorEl, clickEvent);
 }
 
 let mapClicksReady = false;
@@ -806,7 +822,7 @@ function setupMapClicks() {
 
   document.getElementById("riverHit").addEventListener("click", function (e) {
     e.stopPropagation();
-    openMapPopup("river", document.getElementById("riverWrap"));
+    openMapPopup("river", document.getElementById("riverWrap"), e);
   });
 
   document.getElementById("dataCenter").addEventListener("click", function (e) {
