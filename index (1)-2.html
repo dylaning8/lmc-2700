@@ -593,6 +593,44 @@
       display: none;
     }
     .hud-win { margin: 4px 0 0; font-size: 0.85em; line-height: 1.35; opacity: 0.85; }
+
+    .turn-feedback {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      z-index: 25;
+      max-width: min(92%, 420px);
+      padding: 14px 22px;
+      text-align: center;
+      font-weight: 600;
+      line-height: 1.4;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(10px);
+      opacity: 0;
+    }
+    .turn-feedback[hidden] { display: none; }
+    .turn-feedback.is-visible {
+      animation: turn-feedback-in 0.4s ease forwards;
+    }
+    .turn-feedback.is-hiding {
+      animation: turn-feedback-out 0.35s ease forwards;
+    }
+    @keyframes turn-feedback-in {
+      from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+    @keyframes turn-feedback-out {
+      from { opacity: 1; transform: translateX(-50%) translateY(0); }
+      to { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .turn-feedback.is-visible,
+      .turn-feedback.is-hiding {
+        animation: none;
+        opacity: 1;
+      }
+      .turn-feedback.is-hiding { opacity: 0; }
+    }
   </style>
 </head>
 <body class="title-visible">
@@ -670,6 +708,7 @@
           <div class="dc-body"></div>
         </div>
       </div>
+      <div id="turnFeedback" class="turn-feedback map-panel" hidden role="status" aria-live="polite"></div>
       <div id="mapInfoHint" class="map-info-hint map-panel" hidden>View Info</div>
       <div id="mapPopup" class="map-popup map-panel" hidden role="dialog" aria-live="polite">
         <h2 id="mapPopupTitle" class="map-popup-title"></h2>
@@ -710,6 +749,8 @@ let sceneAnimating = false;
 
 let mapPopupKind = null;
 let mapPopupAnchor = null;
+let turnFeedbackHideTimer = null;
+let turnFeedbackRemoveTimer = null;
 
 const TURN_ANIMATION_MS = 3000;
 
@@ -951,6 +992,40 @@ function environmentalHealthLabel(w) {
 
 function showMapPopup() {
   document.getElementById("mapPopup").removeAttribute("hidden");
+}
+
+function hideTurnFeedback() {
+  const el = document.getElementById("turnFeedback");
+  if (turnFeedbackHideTimer) {
+    clearTimeout(turnFeedbackHideTimer);
+    turnFeedbackHideTimer = null;
+  }
+  if (turnFeedbackRemoveTimer) {
+    clearTimeout(turnFeedbackRemoveTimer);
+    turnFeedbackRemoveTimer = null;
+  }
+  el.classList.remove("is-visible", "is-hiding");
+  el.setAttribute("hidden", "");
+  el.textContent = "";
+}
+
+function showTurnFeedback(text) {
+  const el = document.getElementById("turnFeedback");
+  hideTurnFeedback();
+  el.textContent = text;
+  el.removeAttribute("hidden");
+  el.classList.add("is-visible");
+
+  turnFeedbackHideTimer = setTimeout(function () {
+    el.classList.remove("is-visible");
+    el.classList.add("is-hiding");
+    turnFeedbackRemoveTimer = setTimeout(function () {
+      el.setAttribute("hidden", "");
+      el.classList.remove("is-hiding");
+      turnFeedbackRemoveTimer = null;
+    }, 350);
+    turnFeedbackHideTimer = null;
+  }, 3000);
 }
 
 function hideMapPopup() {
@@ -1456,6 +1531,7 @@ function startGame() {
   shownWater = 100;
   shownLevel = 1;
   hideMapPopup();
+  hideTurnFeedback();
   document.body.classList.remove("title-visible");
   document.getElementById("titleScreen").hidden = true;
   document.getElementById("gameScreen").hidden = false;
@@ -1516,9 +1592,10 @@ function endTurn() {
     actionUsed = false;
   }
 
-  updateScreen(message, false);
+  showTurnFeedback(message);
+  updateScreen("", false);
   playTurnAnimation(function () {
-    updateScreen(message, true);
+    updateScreen("", true);
   });
 }
 
