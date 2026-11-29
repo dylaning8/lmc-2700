@@ -285,7 +285,8 @@
         100% 36%, 90% 50%, 74% 66%, 56% 80%, 36% 88%, 16% 94%, 0% 100%
       );
       z-index: 1;
-      pointer-events: none;
+      pointer-events: auto;
+      cursor: pointer;
     }
     .game-river.river-2 { transform: rotate(-9deg) scale(0.9); opacity: 0.95; }
     .game-river.river-3 { transform: rotate(-9deg) scale(0.75); opacity: 0.9; }
@@ -298,6 +299,11 @@
       z-index: 2;
       pointer-events: none;
     }
+    .map-tree,
+    .map-house {
+      pointer-events: auto;
+      cursor: pointer;
+    }
 
     /* Data center grows by level (divs match old canvas layout) */
     .game-datacenter {
@@ -305,6 +311,13 @@
       inset: 0;
       z-index: 3;
       pointer-events: none;
+    }
+    .dc-platform,
+    .dc-row,
+    .dc-unit,
+    .dc-wing {
+      pointer-events: auto;
+      cursor: pointer;
     }
     .game-datacenter .dc-unit[hidden],
     .game-datacenter .dc-wing[hidden] {
@@ -381,6 +394,39 @@
     .dc-wing-right .dc-body { left: 50.65%; top: 46.39%; width: 7.81%; height: 8.3%; }
     .dc-wing-left .dc-cap { left: 33.8%; top: 45.43%; width: 7.42%; }
     .dc-wing-left .dc-body { left: 33.8%; top: 46.39%; width: 7.81%; height: 8.3%; }
+    /* Figma "Impact" style stat pop-up (node 5:241) */
+    .map-popup {
+      position: absolute;
+      z-index: 6;
+      min-width: 220px;
+      max-width: 320px;
+      padding: 16px;
+      border: 2px solid #cecece;
+      border-radius: 8px;
+      background: rgba(251, 251, 251, 0.6);
+      color: #000;
+      pointer-events: auto;
+      font-size: clamp(0.85rem, 1.6vw, 1.25rem);
+    }
+    .map-popup[hidden] { display: none; }
+    .map-popup-title {
+      margin: 0 0 9px;
+      font-size: 1.15em;
+      font-weight: bold;
+    }
+    .map-popup-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0;
+      line-height: 1.4;
+    }
+    .map-popup-row + .map-popup-row {
+      margin-top: 6px;
+    }
+    .map-popup-label { color: #000; }
+    .map-popup-value { color: #626262; white-space: nowrap; }
+
     .game-hud {
       position: absolute;
       inset: 0;
@@ -515,6 +561,10 @@
           <div class="dc-body"></div>
         </div>
       </div>
+      <div id="mapPopup" class="map-popup" hidden role="dialog" aria-live="polite">
+        <h2 id="mapPopupTitle" class="map-popup-title"></h2>
+        <div id="mapPopupRows"></div>
+      </div>
       <div class="game-hud">
         <div class="hud-block hud-left">
           <h1>Ambivalence</h1>
@@ -628,6 +678,135 @@ function setupMapDecor() {
     placeOnMap(house, houseSpots[j][0], houseSpots[j][1]);
     houseLayer.appendChild(house);
   }
+
+  setupMapClicks();
+}
+
+function biodiversityLabel(w) {
+  if (w >= 80) return "High";
+  if (w >= 50) return "Medium";
+  return "Low";
+}
+
+function environmentalHealthLabel(w) {
+  if (w >= 80) return "Healthy";
+  if (w >= 60) return "Fair";
+  if (w >= 40) return "Stressed";
+  return "Poor";
+}
+
+function hideMapPopup() {
+  document.getElementById("mapPopup").hidden = true;
+}
+
+function fillMapPopup(title, rows) {
+  document.getElementById("mapPopupTitle").textContent = title;
+  const container = document.getElementById("mapPopupRows");
+  container.innerHTML = "";
+  for (let i = 0; i < rows.length; i++) {
+    const row = document.createElement("p");
+    row.className = "map-popup-row";
+    row.innerHTML =
+      '<span class="map-popup-label">' + rows[i].label + '</span>' +
+      '<span class="map-popup-value">' + rows[i].value + "</span>";
+    container.appendChild(row);
+  }
+}
+
+function positionMapPopup(anchorEl) {
+  const popup = document.getElementById("mapPopup");
+  const scene = document.querySelector(".game-scene");
+  const anchor = anchorEl.getBoundingClientRect();
+  const sceneBox = scene.getBoundingClientRect();
+  popup.hidden = false;
+  let left = anchor.right - sceneBox.left + 8;
+  let top = anchor.top - sceneBox.top;
+  popup.style.left = left + "px";
+  popup.style.top = top + "px";
+  const popupBox = popup.getBoundingClientRect();
+  if (popupBox.right > sceneBox.right - 8) {
+    left = anchor.left - sceneBox.left - popup.offsetWidth - 8;
+    popup.style.left = Math.max(8, left) + "px";
+  }
+  if (popupBox.bottom > sceneBox.bottom - 8) {
+    top = sceneBox.height - popup.offsetHeight - 8;
+    popup.style.top = Math.max(8, top) + "px";
+  }
+}
+
+function openMapPopup(kind, anchorEl) {
+  if (sceneAnimating) return;
+  let title = "";
+  let rows = [];
+  const w = water;
+
+  if (kind === "tree") {
+    title = "Forest";
+    rows = [
+      { label: "Environmental health", value: environmentalHealthLabel(w) },
+      { label: "Biodiversity", value: biodiversityLabel(w) }
+    ];
+  } else if (kind === "river") {
+    title = "River";
+    rows = [{ label: "Valley water supply", value: String(w) }];
+  } else if (kind === "house") {
+    title = "Community";
+    rows = [{ label: "Approval", value: approval + "%" }];
+  } else if (kind === "datacenter") {
+    title = "Data center";
+    rows = [
+      { label: "Facility level", value: String(level) + " / 5" },
+      { label: "Your balance", value: "$" + money }
+    ];
+  }
+
+  fillMapPopup(title, rows);
+  positionMapPopup(anchorEl);
+}
+
+let mapClicksReady = false;
+
+function setupMapClicks() {
+  if (mapClicksReady) return;
+  mapClicksReady = true;
+
+  document.getElementById("treeLayer").addEventListener("click", function (e) {
+    const tree = e.target.closest(".map-tree");
+    if (tree) {
+      e.stopPropagation();
+      openMapPopup("tree", tree);
+    }
+  });
+
+  document.getElementById("houseLayer").addEventListener("click", function (e) {
+    const house = e.target.closest(".map-house");
+    if (house) {
+      e.stopPropagation();
+      openMapPopup("house", house);
+    }
+  });
+
+  document.getElementById("gameRiver").addEventListener("click", function (e) {
+    e.stopPropagation();
+    openMapPopup("river", document.getElementById("gameRiver"));
+  });
+
+  document.getElementById("dataCenter").addEventListener("click", function (e) {
+    const hit =
+      e.target.closest(".dc-platform") ||
+      e.target.closest(".dc-row") ||
+      e.target.closest(".dc-unit") ||
+      e.target.closest(".dc-wing");
+    if (hit) {
+      e.stopPropagation();
+      const anchor = document.querySelector(".dc-row") || hit;
+      openMapPopup("datacenter", anchor);
+    }
+  });
+
+  document.querySelector(".game-field").addEventListener("click", function () {
+    hideMapPopup();
+  });
 }
 
 function lerp(a, b, t) {
@@ -854,6 +1033,7 @@ function startGame() {
   sceneAnimating = false;
   shownWater = 100;
   shownLevel = 1;
+  hideMapPopup();
   document.body.classList.remove("title-visible");
   document.getElementById("titleScreen").hidden = true;
   document.getElementById("gameScreen").hidden = false;
