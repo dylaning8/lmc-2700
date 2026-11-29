@@ -76,15 +76,6 @@
       River — simplified from Figma's curved ribbon (no SVG).
       One rounded shape + clip-path outline.
     */
-    @keyframes river-flow {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 200% 50%; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .title-river,
-      .game-river { animation: none; }
-    }
-
     .title-river {
       position: absolute;
       left: -5.78%;
@@ -92,17 +83,7 @@
       width: 84.7%;
       aspect-ratio: 1084 / 246.3;
       height: auto;
-      background: linear-gradient(
-        100deg,
-        #b3f0ca 0%,
-        #c1ffd7 22%,
-        #a6e8bf 44%,
-        #c1ffd7 66%,
-        #b3f0ca 88%,
-        #c1ffd7 100%
-      );
-      background-size: 220% 100%;
-      animation: river-flow 14s linear infinite;
+      background: #c1ffd7;
       border-radius: 200px;
       transform: rotate(-7deg);
       clip-path: polygon(
@@ -317,17 +298,7 @@
     .game-river {
       position: absolute;
       inset: 0;
-      background: linear-gradient(
-        100deg,
-        #b3f0ca 0%,
-        #c1ffd7 22%,
-        #a6e8bf 44%,
-        #c1ffd7 66%,
-        #b3f0ca 88%,
-        #c1ffd7 100%
-      );
-      background-size: 220% 100%;
-      animation: river-flow 14s linear infinite;
+      background: #c1ffd7;
       border-radius: 220px;
       transform: rotate(-9deg);
       transform-origin: 20% 80%;
