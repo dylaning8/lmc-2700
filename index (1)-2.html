@@ -586,7 +586,12 @@
       opacity: 0.5;
       cursor: not-allowed;
     }
-    #message { margin: 0 0 4px; min-height: 1em; }
+    #message {
+      margin: 0 0 4px;
+    }
+    #message:empty {
+      display: none;
+    }
     .hud-win { margin: 4px 0 0; font-size: 0.85em; line-height: 1.35; opacity: 0.85; }
   </style>
 </head>
