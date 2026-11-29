@@ -107,7 +107,9 @@
     .river-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
     #riverGraphic { position: absolute; left: -5.55%; top: -12.62%; width: 79.14%; }
     .tree-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-    .tree-layer img { position: absolute; width: 6.8%; height: auto; }
+    .tree-layer canvas { position: absolute; width: 6.8%; height: auto; display: block; }
+    .asset-canvas { display: block; }
+    .game-map-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
     #landscape { pointer-events: none; z-index: 3; }
     .game-hud {
       position: absolute;
@@ -174,22 +176,22 @@
 <body class="title-visible">
 <section id="titleScreen">
   <div class="title-scene">
-    <img class="title-river" src="assets/river.svg" alt="">
+    <canvas class="title-river asset-canvas" data-asset="river" data-state="1" width="1000" height="220" aria-hidden="true"></canvas>
     <div class="title-sky"></div>
-    <img class="title-sun" src="assets/sun.svg" alt="">
+    <canvas class="title-sun asset-canvas" data-asset="sun" width="64" height="64" aria-hidden="true"></canvas>
     <div class="title-heading">
-      <img src="assets/title-banner.svg" alt="">
+      <canvas class="asset-canvas" data-asset="banner" width="720" height="120" aria-hidden="true"></canvas>
       <h1>Ambivalence</h1>
     </div>
-    <img class="title-tree t1" src="assets/group17.svg" alt="">
-    <img class="title-tree t3" src="assets/group17.svg" alt="">
-    <img class="title-tree t4" src="assets/group17.svg" alt="">
-    <img class="title-tree t5" src="assets/group17.svg" alt="">
-    <img class="title-tree t6" src="assets/group17.svg" alt="">
+    <canvas class="title-tree t1 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
+    <canvas class="title-tree t3 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
+    <canvas class="title-tree t4 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
+    <canvas class="title-tree t5 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
+    <canvas class="title-tree t6 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
     <div class="title-datacenter"></div>
-    <img class="title-tree t2" src="assets/group17.svg" alt="">
-    <img class="title-house h1" src="assets/group5.svg" alt="">
-    <img class="title-house h2" src="assets/group5.svg" alt="">
+    <canvas class="title-tree t2 asset-canvas" data-asset="tree" data-state="1" width="80" height="120" aria-hidden="true"></canvas>
+    <canvas class="title-house h1 asset-canvas" data-asset="house" width="72" height="96" aria-hidden="true"></canvas>
+    <canvas class="title-house h2 asset-canvas" data-asset="house" width="72" height="96" aria-hidden="true"></canvas>
     <button type="button" class="title-start" onclick="startGame()">Start</button>
   </div>
 </section>
@@ -197,9 +199,9 @@
 <main>
   <section id="gameScreen" hidden>
     <div class="game-scene">
-      <img class="game-map" src="assets/game-background.svg" alt="">
+      <canvas id="gameMap" class="game-map game-map-canvas asset-canvas" data-asset="background" width="1280" height="832" aria-hidden="true"></canvas>
       <div class="river-layer">
-        <img id="riverGraphic" src="assets/river-state-1.svg" alt="">
+        <canvas id="riverGraphic" class="asset-canvas" data-asset="river" data-state="1" width="1010" height="320" aria-hidden="true"></canvas>
       </div>
       <div id="treeLayer" class="tree-layer"></div>
       <canvas id="landscape" width="1280" height="832" aria-hidden="true"></canvas>
@@ -233,6 +235,7 @@
   </section>
 </main>
 
+<script src="js/scene-assets.js"></script>
 <script>
 
 // Game state
@@ -259,27 +262,69 @@ function waterArtLevel(water) {
   return 4;
 }
 
+const ASSET_DRAW = {
+  river: SceneAssets.drawRiver,
+  tree: SceneAssets.drawTree,
+  house: SceneAssets.drawHouse,
+  sun: SceneAssets.drawSun,
+  banner: SceneAssets.drawTitleBanner,
+  background: SceneAssets.drawGameBackground,
+};
+
+function paintAssetCanvas(canvas, state) {
+  const kind = canvas.dataset.asset;
+  const draw = ASSET_DRAW[kind];
+  if (!draw) return;
+  const assetState = state != null ? state : (parseInt(canvas.dataset.state, 10) || 1);
+  SceneAssets.redrawCanvas(canvas, function (ctx, w, h) {
+    draw(ctx, w, h, assetState);
+  });
+}
+
+function mountSceneAssetCanvas(canvas) {
+  const kind = canvas.dataset.asset;
+  const draw = ASSET_DRAW[kind];
+  if (!draw) return;
+  SceneAssets.mountAutoCanvas(canvas, draw, function () {
+  const n = parseInt(canvas.dataset.state, 10);
+  return Number.isFinite(n) ? n : undefined;
+  });
+}
+
+function initSceneAssetCanvases(root) {
+  const scope = root || document;
+  const canvases = scope.querySelectorAll("canvas[data-asset]");
+  for (let i = 0; i < canvases.length; i++) {
+    mountSceneAssetCanvas(canvases[i]);
+  }
+}
+
 function setupTrees() {
   const layer = document.getElementById("treeLayer");
   if (layer.children.length > 0) return;
   for (let i = 0; i < treeSpots.length; i++) {
-    const img = document.createElement("img");
-    img.src = "assets/tree-state-1.svg";
-    img.style.left = (treeSpots[i][0] / MAP_W * 100) + "%";
-    img.style.top = (treeSpots[i][1] / MAP_H * 100) + "%";
-    img.alt = "";
-    layer.appendChild(img);
+    const canvas = document.createElement("canvas");
+    canvas.dataset.asset = "tree";
+    canvas.dataset.state = "1";
+    canvas.width = 80;
+    canvas.height = 120;
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.style.left = (treeSpots[i][0] / MAP_W * 100) + "%";
+    canvas.style.top = (treeSpots[i][1] / MAP_H * 100) + "%";
+    layer.appendChild(canvas);
+    mountSceneAssetCanvas(canvas);
   }
 }
 
 function updateMapArt() {
-  const riverLevel = waterArtLevel(water);
-  const treeLevel = waterArtLevel(water);
-  document.getElementById("riverGraphic").src = "assets/river-state-" + riverLevel + ".svg";
-  const treeSrc = "assets/tree-state-" + treeLevel + ".svg";
-  const trees = document.querySelectorAll("#treeLayer img");
+  const level = waterArtLevel(water);
+  const riverCanvas = document.getElementById("riverGraphic");
+  riverCanvas.dataset.state = String(level);
+  paintAssetCanvas(riverCanvas, level);
+  const trees = document.querySelectorAll("#treeLayer canvas");
   for (let i = 0; i < trees.length; i++) {
-    trees[i].src = treeSrc;
+    trees[i].dataset.state = String(level);
+    paintAssetCanvas(trees[i], level);
   }
 }
 
@@ -421,6 +466,10 @@ function drawDataCenter() {
     ctx.fillRect(406, 386, 100, 69);
   }
 }
+
+document.addEventListener("DOMContentLoaded", function () {
+  initSceneAssetCanvases(document);
+});
 </script>
 </body>
 </html>
