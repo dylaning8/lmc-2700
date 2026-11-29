@@ -623,6 +623,24 @@
       from { opacity: 1; transform: translate(-50%, -50%); }
       to { opacity: 0; transform: translate(-50%, calc(-50% - 10px)); }
     }
+    .turn-feedback .turn-feedback-text {
+      margin: 0;
+    }
+    .turn-feedback--end {
+      pointer-events: auto;
+      max-width: min(92%, 480px);
+      padding: 22px 28px;
+    }
+    .turn-feedback--end .turn-feedback-text {
+      margin: 0 0 18px;
+      font-size: clamp(1.25rem, 3vw, 1.85rem);
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .turn-feedback-restart {
+      width: 100%;
+      font-size: 1.05em;
+    }
     @media (prefers-reduced-motion: reduce) {
       .turn-feedback.is-visible {
         animation: none;
@@ -1008,16 +1026,36 @@ function hideTurnFeedback() {
     clearTimeout(turnFeedbackRemoveTimer);
     turnFeedbackRemoveTimer = null;
   }
-  el.classList.remove("is-visible", "is-hiding");
+  el.classList.remove("is-visible", "is-hiding", "turn-feedback--end");
   el.setAttribute("hidden", "");
-  el.textContent = "";
+  el.innerHTML = "";
 }
 
-function showTurnFeedback(text) {
+function showTurnFeedback(text, isGameEnd) {
   const el = document.getElementById("turnFeedback");
   hideTurnFeedback();
-  el.textContent = text;
   el.removeAttribute("hidden");
+
+  const textEl = document.createElement("p");
+  textEl.className = "turn-feedback-text";
+  textEl.textContent = text;
+  el.appendChild(textEl);
+
+  if (isGameEnd) {
+    el.classList.add("turn-feedback--end");
+    const restartBtn = document.createElement("button");
+    restartBtn.type = "button";
+    restartBtn.className = "btn-primary turn-feedback-restart";
+    restartBtn.textContent = "Restart";
+    restartBtn.addEventListener("click", function () {
+      hideTurnFeedback();
+      startGame();
+    });
+    el.appendChild(restartBtn);
+    el.classList.add("is-visible");
+    return;
+  }
+
   el.classList.add("is-visible");
 
   turnFeedbackHideTimer = setTimeout(function () {
@@ -1026,6 +1064,7 @@ function showTurnFeedback(text) {
     turnFeedbackRemoveTimer = setTimeout(function () {
       el.setAttribute("hidden", "");
       el.classList.remove("is-hiding");
+      el.innerHTML = "";
       turnFeedbackRemoveTimer = null;
     }, 350);
     turnFeedbackHideTimer = null;
@@ -1596,7 +1635,7 @@ function endTurn() {
     actionUsed = false;
   }
 
-  showTurnFeedback(message);
+  showTurnFeedback(message, gameOver);
   updateScreen("", false);
   playTurnAnimation(function () {
     updateScreen("", true);
