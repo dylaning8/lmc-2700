@@ -161,13 +161,7 @@
     .map-tree.health-2 .tree-trunk { background: #796f4a; }
     .map-tree.health-3 .tree-leaves { background: #b59372; }
     .map-tree.health-3 .tree-trunk { background: #746f41; }
-    .map-tree.health-4 .tree-leaves { display: none; }
-    .map-tree.health-4 .tree-trunk {
-      width: 36%;
-      height: 72%;
-      margin-top: 28%;
-      background: #b8a078;
-    }
+    /* Tree look during play is driven by JS after End turn (health-* classes are fallback) */
     .title-tree.t1 { left: 44.53%; top: 54.33%; }
     .title-tree.t2 { left: 91.8%;  top: 62.5%;  }
     .title-tree.t3 { left: 37.73%; top: 49.16%; }
@@ -346,6 +340,7 @@
       height: 100%;
       display: flex;
       flex-direction: column;
+      transform-origin: bottom center;
     }
     .dc-cap {
       width: 100%;
@@ -373,6 +368,7 @@
       position: absolute;
       inset: 0;
       z-index: 1;
+      transform-origin: bottom center;
     }
     .dc-wing .dc-cap {
       position: absolute;
@@ -555,6 +551,21 @@
 let money, water, approval, level, turn;
 let cooling, actionUsed, gameOver;
 
+// What the map is currently showing (updates only after End turn animation)
+let shownWater = 100;
+let shownLevel = 1;
+let sceneAnimating = false;
+
+const TURN_ANIMATION_MS = 10000;
+
+// River size from water amount (0–100)
+const RIVER_BREAKPOINTS = [
+  { water: 80, scale: 1, opacity: 1 },
+  { water: 60, scale: 0.9, opacity: 0.95 },
+  { water: 40, scale: 0.75, opacity: 0.9 },
+  { water: 0, scale: 0.58, opacity: 0.85 }
+];
+
 const MAP_W = 1280;
 const MAP_H = 832;
 
@@ -619,15 +630,216 @@ function setupMapDecor() {
   }
 }
 
-function updateMapArt() {
-  const artLevel = waterArtLevel(water);
-  const river = document.getElementById("gameRiver");
-  river.className = "game-river river-" + artLevel;
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
 
+function mixHex(hexA, hexB, t) {
+  const p = function (h) {
+    return parseInt(h, 16);
+  };
+  const a = hexA.replace("#", "");
+  const b = hexB.replace("#", "");
+  const r = Math.round(lerp(p(a.slice(0, 2)), p(b.slice(0, 2)), t));
+  const g = Math.round(lerp(p(a.slice(2, 4)), p(b.slice(2, 4)), t));
+  const bl = Math.round(lerp(p(a.slice(4, 6)), p(b.slice(4, 6)), t));
+  return (
+    "#" +
+    r.toString(16).padStart(2, "0") +
+    g.toString(16).padStart(2, "0") +
+    bl.toString(16).padStart(2, "0")
+  );
+}
+
+function riverLookAtWater(w) {
+  const amount = Math.max(0, Math.min(100, w));
+  if (amount >= RIVER_BREAKPOINTS[0].water) {
+    return { scale: RIVER_BREAKPOINTS[0].scale, opacity: RIVER_BREAKPOINTS[0].opacity };
+  }
+  for (let i = 0; i < RIVER_BREAKPOINTS.length - 1; i++) {
+    const hi = RIVER_BREAKPOINTS[i];
+    const lo = RIVER_BREAKPOINTS[i + 1];
+    if (amount >= lo.water) {
+      const t = (amount - lo.water) / (hi.water - lo.water);
+      return {
+        scale: lerp(lo.scale, hi.scale, t),
+        opacity: lerp(lo.opacity, hi.opacity, t)
+      };
+    }
+  }
+  return {
+    scale: RIVER_BREAKPOINTS[RIVER_BREAKPOINTS.length - 1].scale,
+    opacity: RIVER_BREAKPOINTS[RIVER_BREAKPOINTS.length - 1].opacity
+  };
+}
+
+function treeLookAtWater(w) {
+  const amount = Math.max(0, Math.min(100, w));
+  if (amount >= 80) {
+    return { leaf: "#808d65", trunk: "#6d5f3e", leafOpacity: 1 };
+  }
+  if (amount >= 60) {
+    const t = (amount - 60) / 20;
+    return {
+      leaf: mixHex("#a8996b", "#808d65", t),
+      trunk: mixHex("#796f4a", "#6d5f3e", t),
+      leafOpacity: 1
+    };
+  }
+  if (amount >= 40) {
+    const t = (amount - 40) / 20;
+    return {
+      leaf: mixHex("#b59372", "#a8996b", t),
+      trunk: mixHex("#746f41", "#796f4a", t),
+      leafOpacity: 1
+    };
+  }
+  const leafOpacity = amount / 40;
+  const t = amount / 40;
+  return {
+    leaf: mixHex("#b59372", "#b59372", t),
+    trunk: mixHex("#b8a078", "#746f41", t),
+    leafOpacity: leafOpacity
+  };
+}
+
+function applyRiverLook(look) {
+  const river = document.getElementById("gameRiver");
+  river.className = "game-river";
+  river.style.transform = "rotate(-9deg) scale(" + look.scale + ")";
+  river.style.opacity = look.opacity;
+}
+
+function applyTreeLook(look) {
   const trees = document.querySelectorAll("#treeLayer .map-tree");
   for (let i = 0; i < trees.length; i++) {
-    trees[i].className = "map-tree health-" + artLevel;
+    const leaves = trees[i].querySelector(".tree-leaves");
+    const trunk = trees[i].querySelector(".tree-trunk");
+    leaves.style.backgroundColor = look.leaf;
+    trunk.style.backgroundColor = look.trunk;
+    leaves.style.opacity = look.leafOpacity;
+    if (look.leafOpacity < 0.05) {
+      leaves.style.display = "none";
+      trunk.style.width = "36%";
+      trunk.style.height = "72%";
+      trunk.style.marginTop = "28%";
+    } else {
+      leaves.style.display = "";
+      trunk.style.width = "";
+      trunk.style.height = "";
+      trunk.style.marginTop = "";
+    }
   }
+}
+
+function applyDataCenterLevel(visualLevel) {
+  const units = document.querySelectorAll("#dataCenter .dc-unit[data-level]");
+  const wings = document.querySelectorAll("#dataCenter .dc-wing[data-level]");
+  for (let i = 0; i < units.length; i++) {
+    const need = parseInt(units[i].getAttribute("data-level"), 10);
+    if (visualLevel < need - 0.01) {
+      units[i].hidden = true;
+      units[i].style.transform = "";
+    } else if (visualLevel < need) {
+      units[i].hidden = false;
+      const grow = visualLevel - (need - 1);
+      units[i].style.transform = "scaleY(" + grow + ")";
+    } else {
+      units[i].hidden = false;
+      units[i].style.transform = "scaleY(1)";
+    }
+  }
+  for (let j = 0; j < wings.length; j++) {
+    const need = parseInt(wings[j].getAttribute("data-level"), 10);
+    const grow = visualLevel - (need - 1);
+    if (visualLevel < need - 0.01) {
+      wings[j].hidden = true;
+      wings[j].style.transform = "";
+    } else if (visualLevel < need) {
+      wings[j].hidden = false;
+      wings[j].style.transform = "scaleY(" + Math.min(1, grow) + ")";
+    } else {
+      wings[j].hidden = false;
+      wings[j].style.transform = "scaleY(1)";
+    }
+  }
+}
+
+function applySceneFromWaterAndLevel(w, lvl) {
+  applyRiverLook(riverLookAtWater(w));
+  applyTreeLook(treeLookAtWater(w));
+  applyDataCenterLevel(lvl);
+}
+
+function snapMapToShownState() {
+  shownWater = water;
+  shownLevel = level;
+  applySceneFromWaterAndLevel(shownWater, shownLevel);
+}
+
+function clearMapInlineStyles() {
+  const river = document.getElementById("gameRiver");
+  river.style.transform = "";
+  river.style.opacity = "";
+  const trees = document.querySelectorAll("#treeLayer .map-tree");
+  for (let i = 0; i < trees.length; i++) {
+    const leaves = trees[i].querySelector(".tree-leaves");
+    const trunk = trees[i].querySelector(".tree-trunk");
+    leaves.style.backgroundColor = "";
+    leaves.style.opacity = "";
+    leaves.style.display = "";
+    trunk.style.backgroundColor = "";
+    trunk.style.width = "";
+    trunk.style.height = "";
+    trunk.style.marginTop = "";
+  }
+  const parts = document.querySelectorAll(
+    "#dataCenter .dc-unit, #dataCenter .dc-wing"
+  );
+  for (let j = 0; j < parts.length; j++) {
+    parts[j].style.transform = "";
+  }
+}
+
+function playTurnAnimation(whenDone) {
+  const fromWater = shownWater;
+  const fromLevel = shownLevel;
+  const toWater = water;
+  const toLevel = level;
+
+  if (fromWater === toWater && fromLevel === toLevel) {
+    if (whenDone) whenDone();
+    return;
+  }
+
+  const start = performance.now();
+  sceneAnimating = true;
+  setButtonsDisabled(true);
+
+  function frame(now) {
+    const t = Math.min(1, (now - start) / TURN_ANIMATION_MS);
+    const eased = t * t * (3 - 2 * t);
+    const currentWater = lerp(fromWater, toWater, eased);
+    const currentLevel = lerp(fromLevel, toLevel, eased);
+
+    applyRiverLook(riverLookAtWater(currentWater));
+    applyTreeLook(treeLookAtWater(currentWater));
+    applyDataCenterLevel(currentLevel);
+
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      shownWater = toWater;
+      shownLevel = toLevel;
+      clearMapInlineStyles();
+      applySceneFromWaterAndLevel(shownWater, shownLevel);
+      sceneAnimating = false;
+      setButtonsDisabled(false);
+      if (whenDone) whenDone();
+    }
+  }
+
+  requestAnimationFrame(frame);
 }
 
 function startGame() {
@@ -639,15 +851,20 @@ function startGame() {
   cooling = false;
   actionUsed = false;
   gameOver = false;
+  sceneAnimating = false;
+  shownWater = 100;
+  shownLevel = 1;
   document.body.classList.remove("title-visible");
   document.getElementById("titleScreen").hidden = true;
   document.getElementById("gameScreen").hidden = false;
   setupMapDecor();
-  updateScreen("Choose an action or end the turn to earn money.");
+  clearMapInlineStyles();
+  snapMapToShownState();
+  updateScreen("Choose an action or end the turn to earn money.", true);
 }
 
 function takeAction(action) {
-  if (gameOver || actionUsed) return;
+  if (gameOver || actionUsed || sceneAnimating) return;
 
   if (action === "expand" && level < 5 && money >= level * 60) {
     money -= level * 60;
@@ -664,11 +881,11 @@ function takeAction(action) {
   }
 
   actionUsed = true;
-  updateScreen("Action complete. Click End turn.");
+  updateScreen("Action complete. Click End turn.", true);
 }
 
 function endTurn() {
-  if (gameOver) return;
+  if (gameOver || sceneAnimating) return;
 
   const income = Math.round(level * 45 * approval / 100) - 15;
   money += income;
@@ -695,10 +912,20 @@ function endTurn() {
     actionUsed = false;
   }
 
-  updateScreen(message);
+  updateScreen(message, false);
+  playTurnAnimation(function () {
+    updateScreen(message, true);
+  });
 }
 
-function updateScreen(message) {
+function setButtonsDisabled(disabled) {
+  document.getElementById("expand").disabled = disabled;
+  document.getElementById("community").disabled = disabled;
+  document.getElementById("cooling").disabled = disabled;
+  document.getElementById("endTurn").disabled = disabled;
+}
+
+function updateScreen(message, refreshButtonStates) {
   document.getElementById("turnInfo").textContent = "Turn " + turn + "/12";
   document.getElementById("levelInfo").textContent = "Level " + level + "/5";
   document.getElementById("moneyStat").textContent = "Money: $" + money;
@@ -706,31 +933,19 @@ function updateScreen(message) {
   document.getElementById("approvalStat").textContent = "Approval: " + approval;
   document.getElementById("message").textContent = message;
 
+  if (!refreshButtonStates) return;
+
   document.getElementById("expand").textContent =
     level === 5 ? "Maximum level" : "Expand ($" + level * 60 + ")";
   document.getElementById("expand").disabled =
-    gameOver || actionUsed || level === 5 || money < level * 60;
-  document.getElementById("community").disabled = gameOver || actionUsed || money < 30;
-  document.getElementById("cooling").disabled = gameOver || actionUsed || cooling || money < 50;
+    gameOver || actionUsed || sceneAnimating || level === 5 || money < level * 60;
+  document.getElementById("community").disabled =
+    gameOver || actionUsed || sceneAnimating || money < 30;
+  document.getElementById("cooling").disabled =
+    gameOver || actionUsed || sceneAnimating || cooling || money < 50;
   document.getElementById("cooling").textContent =
     cooling ? "Cooling installed" : "Better cooling ($50)";
-  document.getElementById("endTurn").disabled = gameOver;
-
-  updateMapArt();
-  updateDataCenter();
-}
-
-function updateDataCenter() {
-  const units = document.querySelectorAll("#dataCenter .dc-unit[data-level]");
-  const wings = document.querySelectorAll("#dataCenter .dc-wing[data-level]");
-  for (let i = 0; i < units.length; i++) {
-    const needLevel = parseInt(units[i].getAttribute("data-level"), 10);
-    units[i].hidden = level < needLevel;
-  }
-  for (let j = 0; j < wings.length; j++) {
-    const needLevel = parseInt(wings[j].getAttribute("data-level"), 10);
-    wings[j].hidden = level < needLevel;
-  }
+  document.getElementById("endTurn").disabled = gameOver || sceneAnimating;
 }
 
 </script>
