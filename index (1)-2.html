@@ -555,30 +555,23 @@
     .hud-bottom {
       position: absolute;
       left: 12px;
+      bottom: 12px;
+      max-width: min(70%, 520px);
+      pointer-events: auto;
+      padding: 8px 12px;
+    }
+    .hud-end-turn-wrap {
+      position: absolute;
       right: 12px;
       bottom: 12px;
       pointer-events: auto;
     }
-    .hud-hint { margin: 0 0 6px; }
-    .hud-bottom-row {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
+    .hud-hint { margin: 0 0 4px; line-height: 1.35; }
+    .hud-extra {
+      margin: 4px 0 0;
     }
-    .hud-bottom-copy {
-      flex: 1;
-      min-width: 0;
-    }
-    .hud-bottom-actions {
-      display: flex;
-      flex-shrink: 0;
-      align-items: center;
-      gap: 8px;
-      margin-left: auto;
-    }
-    .hud-extra button { padding: 8px 14px; cursor: pointer; }
-  .btn-primary {
+    .hud-extra button { padding: 6px 12px; cursor: pointer; }
+    .btn-primary {
       border: none;
       border-radius: 8px;
       padding: 10px 22px;
@@ -593,8 +586,8 @@
       opacity: 0.5;
       cursor: not-allowed;
     }
-    #message { margin: 0 0 6px; min-height: 1.2em; }
-    .hud-win { margin: 8px 0 0; font-size: 0.9em; opacity: 0.85; }
+    #message { margin: 0 0 4px; min-height: 1em; }
+    .hud-win { margin: 4px 0 0; font-size: 0.85em; line-height: 1.35; opacity: 0.85; }
   </style>
 </head>
 <body class="title-visible">
@@ -684,19 +677,15 @@
           <p id="turnInfo">Turn 1/12</p>
         </div>
         <div class="hud-bottom hud-block">
-          <div class="hud-bottom-row">
-            <div class="hud-bottom-copy">
-              <p id="message" role="status"></p>
-              <p class="hud-hint">Click houses or the data center on the map for upgrades, then end your turn.</p>
-              <div class="hud-extra">
-                <button type="button" onclick="startGame()">Restart</button>
-              </div>
-              <p class="hud-win">Win: level 5 by turn 12, 30+ approval, 20+ water.</p>
-            </div>
-            <div class="hud-bottom-actions">
-              <button id="endTurn" type="button" class="btn-primary" onclick="endTurn()">End turn</button>
-            </div>
+          <p id="message" role="status"></p>
+          <p class="hud-hint">Click houses or the data center on the map for upgrades, then end your turn.</p>
+          <div class="hud-extra">
+            <button type="button" onclick="startGame()">Restart</button>
           </div>
+          <p class="hud-win">Win: level 5 by turn 12, 30+ approval, 20+ water.</p>
+        </div>
+        <div class="hud-end-turn-wrap">
+          <button id="endTurn" type="button" class="btn-primary" onclick="endTurn()">End turn</button>
         </div>
       </div>
     </div>
@@ -1127,7 +1116,7 @@ function findMapHit(clientX, clientY) {
     if (!el.closest(".game-scene")) {
       continue;
     }
-    if (el.closest(".map-popup") || el.closest(".hud-block")) {
+    if (el.closest(".map-popup") || el.closest(".hud-block") || el.closest(".hud-end-turn-wrap")) {
       continue;
     }
 
@@ -1159,7 +1148,7 @@ function findMapHit(clientX, clientY) {
 }
 
 function handleGameSceneClick(e) {
-  if (e.target.closest(".hud-block")) {
+  if (e.target.closest(".hud-block") || e.target.closest(".hud-end-turn-wrap")) {
     return;
   }
   if (e.target.closest(".map-popup")) {
@@ -1202,7 +1191,7 @@ function handleGameSceneHover(e) {
     hideMapInfoHint();
     return;
   }
-  if (e.target.closest(".hud-block")) {
+  if (e.target.closest(".hud-block") || e.target.closest(".hud-end-turn-wrap")) {
     hideMapInfoHint();
     return;
   }
