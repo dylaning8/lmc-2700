@@ -275,7 +275,8 @@
       top: -12.62%;
       width: 79.14%;
       height: 47.8%;
-      z-index: 1;
+      z-index: 2;
+      cursor: pointer;
     }
     .game-river {
       position: absolute;
@@ -290,18 +291,6 @@
         100% 36%, 90% 50%, 74% 66%, 56% 80%, 36% 88%, 16% 94%, 0% 100%
       );
       pointer-events: none;
-    }
-    /* Full rectangle click target (clip-path blocks clicks on the river shape) */
-    .river-hit {
-      position: absolute;
-      inset: 0;
-      margin: 0;
-      padding: 0;
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      transform: rotate(-9deg);
-      transform-origin: 20% 80%;
     }
     .game-river.river-2 { transform: rotate(-9deg) scale(0.9); opacity: 0.95; }
     .game-river.river-3 { transform: rotate(-9deg) scale(0.75); opacity: 0.9; }
@@ -412,7 +401,7 @@
     /* Figma "Impact" style stat pop-up (node 5:241) */
     .map-popup {
       position: absolute;
-      z-index: 6;
+      z-index: 20;
       min-width: 220px;
       max-width: 320px;
       padding: 16px;
@@ -548,12 +537,11 @@
   <section id="gameScreen" hidden>
     <div class="game-scene">
       <div class="game-field" aria-hidden="true"></div>
-      <div class="river-wrap" id="riverWrap">
-        <div id="gameRiver" class="game-river river-1" aria-hidden="true"></div>
-        <button type="button" id="riverHit" class="river-hit" aria-label="River stats"></button>
-      </div>
       <div id="treeLayer" class="tree-layer"></div>
       <div id="houseLayer" class="house-layer"></div>
+      <div class="river-wrap" id="riverWrap" role="button" tabindex="0" aria-label="River stats">
+        <div id="gameRiver" class="game-river river-1" aria-hidden="true"></div>
+      </div>
       <div id="dataCenter" class="game-datacenter" aria-hidden="true">
         <div class="dc-platform"></div>
         <div class="dc-row">
@@ -697,7 +685,6 @@ function setupMapDecor() {
     houseLayer.appendChild(house);
   }
 
-  setupMapClicks();
 }
 
 function biodiversityLabel(w) {
@@ -713,8 +700,12 @@ function environmentalHealthLabel(w) {
   return "Poor";
 }
 
+function showMapPopup() {
+  document.getElementById("mapPopup").removeAttribute("hidden");
+}
+
 function hideMapPopup() {
-  document.getElementById("mapPopup").hidden = true;
+  document.getElementById("mapPopup").setAttribute("hidden", "");
 }
 
 function fillMapPopup(title, rows) {
@@ -736,7 +727,7 @@ function positionMapPopup(anchorEl, clickEvent) {
   const scene = document.querySelector(".game-scene");
   const sceneBox = scene.getBoundingClientRect();
   const anchor = anchorEl.getBoundingClientRect();
-  popup.hidden = false;
+  showMapPopup();
 
   let left;
   let top;
@@ -769,7 +760,6 @@ function positionMapPopup(anchorEl, clickEvent) {
 }
 
 function openMapPopup(kind, anchorEl, clickEvent) {
-  if (sceneAnimating) return;
   let title = "";
   let rows = [];
   const w = water;
@@ -798,48 +788,58 @@ function openMapPopup(kind, anchorEl, clickEvent) {
   positionMapPopup(anchorEl, clickEvent);
 }
 
-let mapClicksReady = false;
+function handleGameSceneClick(e) {
+  if (e.target.closest(".hud-block")) {
+    return;
+  }
+  if (e.target.closest(".map-popup")) {
+    return;
+  }
 
-function setupMapClicks() {
-  if (mapClicksReady) return;
-  mapClicksReady = true;
+  const tree = e.target.closest(".map-tree");
+  if (tree) {
+    openMapPopup("tree", tree, e);
+    return;
+  }
 
-  document.getElementById("treeLayer").addEventListener("click", function (e) {
-    const tree = e.target.closest(".map-tree");
-    if (tree) {
-      e.stopPropagation();
-      openMapPopup("tree", tree);
+  const house = e.target.closest(".map-house");
+  if (house) {
+    openMapPopup("house", house, e);
+    return;
+  }
+
+  const riverWrap = e.target.closest("#riverWrap");
+  if (riverWrap) {
+    openMapPopup("river", riverWrap, e);
+    return;
+  }
+
+  const dcHit = e.target.closest(
+    ".dc-platform, .dc-row, .dc-unit, .dc-wing"
+  );
+  if (dcHit) {
+    const anchor = document.querySelector(".dc-row") || dcHit;
+    openMapPopup("datacenter", anchor, e);
+    return;
+  }
+
+  hideMapPopup();
+}
+
+function initMapInteraction() {
+  const scene = document.querySelector(".game-scene");
+  if (!scene || scene.dataset.clicksReady === "1") {
+    return;
+  }
+  scene.dataset.clicksReady = "1";
+  scene.addEventListener("click", handleGameSceneClick);
+
+  const riverWrap = document.getElementById("riverWrap");
+  riverWrap.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openMapPopup("river", riverWrap, null);
     }
-  });
-
-  document.getElementById("houseLayer").addEventListener("click", function (e) {
-    const house = e.target.closest(".map-house");
-    if (house) {
-      e.stopPropagation();
-      openMapPopup("house", house);
-    }
-  });
-
-  document.getElementById("riverHit").addEventListener("click", function (e) {
-    e.stopPropagation();
-    openMapPopup("river", document.getElementById("riverWrap"), e);
-  });
-
-  document.getElementById("dataCenter").addEventListener("click", function (e) {
-    const hit =
-      e.target.closest(".dc-platform") ||
-      e.target.closest(".dc-row") ||
-      e.target.closest(".dc-unit") ||
-      e.target.closest(".dc-wing");
-    if (hit) {
-      e.stopPropagation();
-      const anchor = document.querySelector(".dc-row") || hit;
-      openMapPopup("datacenter", anchor);
-    }
-  });
-
-  document.querySelector(".game-field").addEventListener("click", function () {
-    hideMapPopup();
   });
 }
 
@@ -918,12 +918,9 @@ function treeLookAtWater(w) {
 
 function applyRiverLook(look) {
   const river = document.getElementById("gameRiver");
-  const hit = document.getElementById("riverHit");
-  const transform = "rotate(-9deg) scale(" + look.scale + ")";
   river.className = "game-river";
-  river.style.transform = transform;
+  river.style.transform = "rotate(-9deg) scale(" + look.scale + ")";
   river.style.opacity = look.opacity;
-  hit.style.transform = transform;
 }
 
 function applyTreeLook(look) {
@@ -995,10 +992,8 @@ function snapMapToShownState() {
 
 function clearMapInlineStyles() {
   const river = document.getElementById("gameRiver");
-  const hit = document.getElementById("riverHit");
   river.style.transform = "";
   river.style.opacity = "";
-  hit.style.transform = "";
   const trees = document.querySelectorAll("#treeLayer .map-tree");
   for (let i = 0; i < trees.length; i++) {
     const leaves = trees[i].querySelector(".tree-leaves");
@@ -1166,6 +1161,10 @@ function updateScreen(message, refreshButtonStates) {
     cooling ? "Cooling installed" : "Better cooling ($50)";
   document.getElementById("endTurn").disabled = gameOver || sceneAnimating;
 }
+
+document.addEventListener("DOMContentLoaded", function () {
+  initMapInteraction();
+});
 
 </script>
 </body>
