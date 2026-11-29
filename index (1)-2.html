@@ -131,21 +131,24 @@
       cursor: pointer;
     }
 
-    /* Simple tree: oval leaves + rectangle trunk */
+    /* Trees — oval canopy + trunk (title and gameplay) */
+    .map-tree,
     .title-tree {
       position: absolute;
       width: 6.8%;
       height: 15.3%;
       z-index: 3;
     }
+    .map-tree .tree-leaves,
     .title-tree .tree-leaves {
       position: relative;
       z-index: 2;
       width: 100%;
       height: 58%;
-      background: #808d65;
       border-radius: 50%;
+      background: #808d65;
     }
+    .map-tree .tree-trunk,
     .title-tree .tree-trunk {
       position: relative;
       z-index: 1;
@@ -154,6 +157,17 @@
       margin: -6% auto 0;
       background: #6d5f3e;
     }
+    .map-tree.health-2 .tree-leaves { background: #a8996b; }
+    .map-tree.health-2 .tree-trunk { background: #796f4a; }
+    .map-tree.health-3 .tree-leaves { background: #b59372; }
+    .map-tree.health-3 .tree-trunk { background: #746f41; }
+    .map-tree.health-4 .tree-leaves { display: none; }
+    .map-tree.health-4 .tree-trunk {
+      width: 36%;
+      height: 72%;
+      margin-top: 28%;
+      background: #b8a078;
+    }
     .title-tree.t1 { left: 44.53%; top: 54.33%; }
     .title-tree.t2 { left: 91.8%;  top: 62.5%;  }
     .title-tree.t3 { left: 37.73%; top: 49.16%; }
@@ -161,7 +175,8 @@
     .title-tree.t5 { left: 44.06%; top: 67.07%; }
     .title-tree.t6 { left: 31.41%; top: 59.25%; }
 
-    /* Simple house: triangle roof sits on top of the wall (stacked with flexbox) */
+    /* Houses — roof on wall (title and gameplay) */
+    .map-house,
     .title-house {
       position: absolute;
       width: 8.72%;
@@ -172,12 +187,14 @@
       justify-content: flex-end;
       align-items: center;
     }
+    .map-house .house-wall,
     .title-house .house-wall {
       width: 64%;
       height: 48%;
       background: #fdf2db;
       flex-shrink: 0;
     }
+    .map-house .house-roof,
     .title-house .house-roof {
       width: 0;
       height: 0;
@@ -238,7 +255,7 @@
       z-index: 2;
     }
 
-    /* Game map and UI */
+    /* Game map — Figma "MacBook Air - 4" (1280×832), HTML/CSS only */
     #gameScreen {
       position: fixed;
       inset: 0;
@@ -252,21 +269,81 @@
       height: 100%;
       background: #bde773;
     }
-    .game-map, #landscape {
-      display: block;
+    .game-field {
       position: absolute;
-      left: 0;
-      top: 0;
-      width: 100%;
-      height: 100%;
+      inset: 0;
+      background: #bde773;
+      z-index: 0;
     }
-    .river-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-    #riverGraphic { position: absolute; left: -5.55%; top: -12.62%; width: 79.14%; }
-    .tree-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-    .tree-layer canvas { position: absolute; width: 6.8%; height: auto; display: block; }
-    .asset-canvas { display: block; }
-    .game-map-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-    #landscape { pointer-events: none; z-index: 3; }
+    .game-river {
+      position: absolute;
+      left: -5.55%;
+      top: -12.62%;
+      width: 79.14%;
+      height: 47.8%;
+      background: #c1ffd7;
+      border-radius: 220px;
+      transform: rotate(-9deg);
+      transform-origin: 20% 80%;
+      clip-path: polygon(
+        0% 88%, 10% 72%, 26% 76%, 40% 56%, 56% 62%,
+        72% 38%, 88% 24%, 100% 18%,
+        100% 36%, 90% 50%, 74% 66%, 56% 80%, 36% 88%, 16% 94%, 0% 100%
+      );
+      z-index: 1;
+      pointer-events: none;
+    }
+    .game-river.river-2 { transform: rotate(-9deg) scale(0.9); opacity: 0.95; }
+    .game-river.river-3 { transform: rotate(-9deg) scale(0.75); opacity: 0.9; }
+    .game-river.river-4 { transform: rotate(-9deg) scale(0.58); opacity: 0.85; }
+
+    .tree-layer,
+    .house-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Data center grows by level (divs match old canvas layout) */
+    .game-datacenter {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .game-datacenter .dc-tower[hidden],
+    .game-datacenter .dc-wing[hidden] {
+      display: none;
+    }
+    .dc-cap {
+      position: absolute;
+      background: #565045;
+      height: 0.96%;
+    }
+    .dc-body {
+      position: absolute;
+      background: #8c867c;
+    }
+    .dc-body .dc-line {
+      position: absolute;
+      top: 0;
+      width: 0.23%;
+      height: 100%;
+      background: #777267;
+    }
+    .dc-body .dc-line.l1 { left: 0; }
+    .dc-body .dc-line.l2 { right: 0; }
+    .dc-tower-1 .dc-cap { left: 39.84%; top: 37.74%; width: 3.52%; }
+    .dc-tower-1 .dc-body { left: 39.84%; top: 38.7%; width: 3.52%; height: 16%; }
+    .dc-tower-2 .dc-cap { left: 44.3%; top: 37.74%; width: 3.52%; }
+    .dc-tower-2 .dc-body { left: 44.3%; top: 38.7%; width: 3.52%; height: 16%; }
+    .dc-tower-3 .dc-cap { left: 48.75%; top: 37.74%; width: 3.52%; }
+    .dc-tower-3 .dc-body { left: 48.75%; top: 38.7%; width: 3.52%; height: 16%; }
+    .dc-wing-right .dc-cap { left: 52.66%; top: 45.43%; width: 7.42%; }
+    .dc-wing-right .dc-body { left: 52.66%; top: 46.39%; width: 7.81%; height: 8.3%; }
+    .dc-wing-left .dc-cap { left: 31.72%; top: 45.43%; width: 7.42%; }
+    .dc-wing-left .dc-body { left: 31.72%; top: 46.39%; width: 7.81%; height: 8.3%; }
     .game-hud {
       position: absolute;
       inset: 0;
@@ -372,12 +449,32 @@
 <main>
   <section id="gameScreen" hidden>
     <div class="game-scene">
-      <canvas id="gameMap" class="game-map game-map-canvas asset-canvas" data-asset="background" width="1280" height="832" aria-hidden="true"></canvas>
-      <div class="river-layer">
-        <canvas id="riverGraphic" class="asset-canvas" data-asset="river" data-state="1" width="1010" height="320" aria-hidden="true"></canvas>
-      </div>
+      <div class="game-field" aria-hidden="true"></div>
+      <div id="gameRiver" class="game-river river-1" aria-hidden="true"></div>
       <div id="treeLayer" class="tree-layer"></div>
-      <canvas id="landscape" width="1280" height="832" aria-hidden="true"></canvas>
+      <div id="houseLayer" class="house-layer"></div>
+      <div id="dataCenter" class="game-datacenter" aria-hidden="true">
+        <div class="dc-tower dc-tower-1" data-level="1">
+          <div class="dc-cap"></div>
+          <div class="dc-body"><span class="dc-line l1"></span><span class="dc-line l2"></span></div>
+        </div>
+        <div class="dc-tower dc-tower-2" data-level="2" hidden>
+          <div class="dc-cap"></div>
+          <div class="dc-body"><span class="dc-line l1"></span><span class="dc-line l2"></span></div>
+        </div>
+        <div class="dc-tower dc-tower-3" data-level="3" hidden>
+          <div class="dc-cap"></div>
+          <div class="dc-body"><span class="dc-line l1"></span><span class="dc-line l2"></span></div>
+        </div>
+        <div class="dc-wing dc-wing-right" data-level="4" hidden>
+          <div class="dc-cap"></div>
+          <div class="dc-body"></div>
+        </div>
+        <div class="dc-wing dc-wing-left" data-level="5" hidden>
+          <div class="dc-cap"></div>
+          <div class="dc-body"></div>
+        </div>
+      </div>
       <div class="game-hud">
         <div class="hud-block hud-left">
           <h1>Ambivalence</h1>
@@ -408,26 +505,28 @@
   </section>
 </main>
 
-<script src="js/scene-assets.js"></script>
 <script>
 
 // Game state
 let money, water, approval, level, turn;
 let cooling, actionUsed, gameOver;
 
-const canvas = document.getElementById("landscape");
-const ctx = canvas.getContext("2d");
 const MAP_W = 1280;
 const MAP_H = 832;
 
-// Positions for where trees sits on the map.
+// Tree positions from Figma gameplay frame
 const treeSpots = [
   [17, 288], [97, 630], [153, 590], [174, 332], [218, 311], [343, 367],
   [396, 311], [449, 634], [753, 179], [812, 212], [821, 416], [939, 626],
   [988, 420], [1075, 325], [1124, 283]
 ];
 
-// More water means healthier trees (1 is healthiest tree) and more river water.
+// House positions from Figma gameplay frame
+const houseSpots = [
+  [85, 467], [880, 91], [942, 122], [530, 615], [624, 584],
+  [662, 677], [1008, 661], [1106, 600]
+];
+
 function waterArtLevel(water) {
   if (water >= 80) return 1;
   if (water >= 60) return 2;
@@ -435,69 +534,55 @@ function waterArtLevel(water) {
   return 4;
 }
 
-const ASSET_DRAW = {
-  river: SceneAssets.drawRiver,
-  tree: SceneAssets.drawTree,
-  house: SceneAssets.drawHouse,
-  sun: SceneAssets.drawSun,
-  banner: SceneAssets.drawTitleBanner,
-  background: SceneAssets.drawGameBackground,
-};
-
-function paintAssetCanvas(canvas, state) {
-  const kind = canvas.dataset.asset;
-  const draw = ASSET_DRAW[kind];
-  if (!draw) return;
-  const assetState = state != null ? state : (parseInt(canvas.dataset.state, 10) || 1);
-  SceneAssets.redrawCanvas(canvas, function (ctx, w, h) {
-    draw(ctx, w, h, assetState);
-  });
+function makeTree() {
+  const tree = document.createElement("div");
+  tree.className = "map-tree health-1";
+  tree.setAttribute("aria-hidden", "true");
+  tree.innerHTML =
+    '<div class="tree-leaves"></div><div class="tree-trunk"></div>';
+  return tree;
 }
 
-function mountSceneAssetCanvas(canvas) {
-  const kind = canvas.dataset.asset;
-  const draw = ASSET_DRAW[kind];
-  if (!draw) return;
-  SceneAssets.mountAutoCanvas(canvas, draw, function () {
-  const n = parseInt(canvas.dataset.state, 10);
-  return Number.isFinite(n) ? n : undefined;
-  });
+function makeHouse() {
+  const house = document.createElement("div");
+  house.className = "map-house";
+  house.setAttribute("aria-hidden", "true");
+  house.innerHTML =
+    '<div class="house-roof"></div><div class="house-wall"></div>';
+  return house;
 }
 
-function initSceneAssetCanvases(root) {
-  const scope = root || document;
-  const canvases = scope.querySelectorAll("canvas[data-asset]");
-  for (let i = 0; i < canvases.length; i++) {
-    mountSceneAssetCanvas(canvases[i]);
-  }
+function placeOnMap(el, x, y) {
+  el.style.left = (x / MAP_W * 100) + "%";
+  el.style.top = (y / MAP_H * 100) + "%";
 }
 
-function setupTrees() {
-  const layer = document.getElementById("treeLayer");
-  if (layer.children.length > 0) return;
+function setupMapDecor() {
+  const treeLayer = document.getElementById("treeLayer");
+  const houseLayer = document.getElementById("houseLayer");
+  if (treeLayer.children.length > 0) return;
+
   for (let i = 0; i < treeSpots.length; i++) {
-    const canvas = document.createElement("canvas");
-    canvas.dataset.asset = "tree";
-    canvas.dataset.state = "1";
-    canvas.width = 80;
-    canvas.height = 120;
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.style.left = (treeSpots[i][0] / MAP_W * 100) + "%";
-    canvas.style.top = (treeSpots[i][1] / MAP_H * 100) + "%";
-    layer.appendChild(canvas);
-    mountSceneAssetCanvas(canvas);
+    const tree = makeTree();
+    placeOnMap(tree, treeSpots[i][0], treeSpots[i][1]);
+    treeLayer.appendChild(tree);
+  }
+
+  for (let j = 0; j < houseSpots.length; j++) {
+    const house = makeHouse();
+    placeOnMap(house, houseSpots[j][0], houseSpots[j][1]);
+    houseLayer.appendChild(house);
   }
 }
 
 function updateMapArt() {
-  const level = waterArtLevel(water);
-  const riverCanvas = document.getElementById("riverGraphic");
-  riverCanvas.dataset.state = String(level);
-  paintAssetCanvas(riverCanvas, level);
-  const trees = document.querySelectorAll("#treeLayer canvas");
+  const artLevel = waterArtLevel(water);
+  const river = document.getElementById("gameRiver");
+  river.className = "game-river river-" + artLevel;
+
+  const trees = document.querySelectorAll("#treeLayer .map-tree");
   for (let i = 0; i < trees.length; i++) {
-    trees[i].dataset.state = String(level);
-    paintAssetCanvas(trees[i], level);
+    trees[i].className = "map-tree health-" + artLevel;
   }
 }
 
@@ -513,7 +598,7 @@ function startGame() {
   document.body.classList.remove("title-visible");
   document.getElementById("titleScreen").hidden = true;
   document.getElementById("gameScreen").hidden = false;
-  setupTrees();
+  setupMapDecor();
   updateScreen("Choose an action or end the turn to earn money.");
 }
 
@@ -588,61 +673,17 @@ function updateScreen(message) {
   document.getElementById("endTurn").disabled = gameOver;
 
   updateMapArt();
-  drawDataCenter();
+  updateDataCenter();
 }
 
-// Draws how many data-center sections player has unlocked.
-function drawDataCenter() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  ctx.fillStyle = "#bde773";
-  ctx.fillRect(498, 308, 290, 160);
-
-  if (level >= 1) {
-    ctx.fillStyle = "#565045";
-    ctx.fillRect(510, 314, 45, 8);
-    ctx.fillStyle = "#8c867c";
-    ctx.fillRect(510, 322, 45, 133);
-    ctx.fillStyle = "#777267";
-    ctx.fillRect(510, 322, 3, 133);
-    ctx.fillRect(552, 322, 3, 133);
-  }
-  if (level >= 2) {
-    ctx.fillStyle = "#565045";
-    ctx.fillRect(567, 314, 45, 8);
-    ctx.fillStyle = "#8c867c";
-    ctx.fillRect(567, 322, 45, 133);
-    ctx.fillStyle = "#777267";
-    ctx.fillRect(567, 322, 3, 133);
-    ctx.fillRect(609, 322, 3, 133);
-  }
-  if (level >= 3) {
-    ctx.fillStyle = "#565045";
-    ctx.fillRect(624, 314, 45, 8);
-    ctx.fillStyle = "#8c867c";
-    ctx.fillRect(624, 322, 45, 133);
-    ctx.fillStyle = "#777267";
-    ctx.fillRect(624, 322, 3, 133);
-    ctx.fillRect(666, 322, 3, 133);
-  }
-
-  if (level >= 4) {
-    ctx.fillStyle = "#565045";
-    ctx.fillRect(674, 378, 95, 8);
-    ctx.fillStyle = "#8c867c";
-    ctx.fillRect(674, 386, 100, 69);
-  }
-  if (level >= 5) {
-    ctx.fillStyle = "#565045";
-    ctx.fillRect(406, 378, 95, 8);
-    ctx.fillStyle = "#8c867c";
-    ctx.fillRect(406, 386, 100, 69);
+function updateDataCenter() {
+  const parts = document.querySelectorAll("#dataCenter [data-level]");
+  for (let i = 0; i < parts.length; i++) {
+    const needLevel = parseInt(parts[i].getAttribute("data-level"), 10);
+    parts[i].hidden = level < needLevel;
   }
 }
 
-document.addEventListener("DOMContentLoaded", function () {
-  initSceneAssetCanvases(document.getElementById("gameScreen"));
-});
 </script>
 </body>
 </html>
