@@ -597,7 +597,7 @@
     .turn-feedback {
       position: absolute;
       left: 50%;
-      top: 38%;
+      top: 50%;
       z-index: 25;
       max-width: min(92%, 420px);
       padding: 14px 22px;
@@ -605,7 +605,7 @@
       font-weight: 600;
       line-height: 1.4;
       pointer-events: none;
-      transform: translateX(-50%) translateY(10px);
+      transform: translate(-50%, calc(-50% + 12px));
       opacity: 0;
     }
     .turn-feedback[hidden] { display: none; }
@@ -616,20 +616,24 @@
       animation: turn-feedback-out 0.35s ease forwards;
     }
     @keyframes turn-feedback-in {
-      from { opacity: 0; transform: translateX(-50%) translateY(10px); }
-      to { opacity: 1; transform: translateX(-50%) translateY(0); }
+      from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); }
+      to { opacity: 1; transform: translate(-50%, -50%); }
     }
     @keyframes turn-feedback-out {
-      from { opacity: 1; transform: translateX(-50%) translateY(0); }
-      to { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+      from { opacity: 1; transform: translate(-50%, -50%); }
+      to { opacity: 0; transform: translate(-50%, calc(-50% - 10px)); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .turn-feedback.is-visible,
-      .turn-feedback.is-hiding {
+      .turn-feedback.is-visible {
         animation: none;
         opacity: 1;
+        transform: translate(-50%, -50%);
       }
-      .turn-feedback.is-hiding { opacity: 0; }
+      .turn-feedback.is-hiding {
+        animation: none;
+        opacity: 0;
+        transform: translate(-50%, -50%);
+      }
     }
   </style>
 </head>
