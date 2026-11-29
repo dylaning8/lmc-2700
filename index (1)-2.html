@@ -316,26 +316,41 @@
     .game-datacenter .dc-wing[hidden] {
       display: none;
     }
-    /* Three main towers sit in one tight row (Figma: 12px gaps) */
+    /*
+      Tower sizes are % of the GAME scene (see .dc-row width/height).
+      Do not put % width on .dc-unit alone — flex row was shrinking to a tiny sliver.
+    */
+    .dc-platform {
+      position: absolute;
+      left: 39.53%;
+      top: 38.58%;
+      width: 13.125%;
+      height: 16.1%;
+      background: #847f75;
+    }
     .dc-row {
       position: absolute;
       left: 39.84%;
       top: 37.74%;
-      height: 17%;
+      width: 12.5%;
+      height: 16.95%;
       display: flex;
       flex-direction: row;
       align-items: stretch;
-      gap: 0.25%;
+      gap: 0.45%;
+      z-index: 1;
     }
     .dc-unit {
-      width: 3.52%;
-      flex-shrink: 0;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 100%;
       display: flex;
       flex-direction: column;
     }
     .dc-cap {
       width: 100%;
-      height: 8px;
+      height: 6.25%;
+      min-height: 6px;
       flex-shrink: 0;
       background: #565045;
     }
@@ -357,6 +372,7 @@
     .dc-wing {
       position: absolute;
       inset: 0;
+      z-index: 1;
     }
     .dc-wing .dc-cap {
       position: absolute;
@@ -479,6 +495,7 @@
       <div id="treeLayer" class="tree-layer"></div>
       <div id="houseLayer" class="house-layer"></div>
       <div id="dataCenter" class="game-datacenter" aria-hidden="true">
+        <div class="dc-platform"></div>
         <div class="dc-row">
           <div class="dc-unit" data-level="1">
             <div class="dc-cap"></div>
@@ -704,10 +721,15 @@ function updateScreen(message) {
 }
 
 function updateDataCenter() {
-  const parts = document.querySelectorAll("#dataCenter [data-level]");
-  for (let i = 0; i < parts.length; i++) {
-    const needLevel = parseInt(parts[i].getAttribute("data-level"), 10);
-    parts[i].hidden = level < needLevel;
+  const units = document.querySelectorAll("#dataCenter .dc-unit[data-level]");
+  const wings = document.querySelectorAll("#dataCenter .dc-wing[data-level]");
+  for (let i = 0; i < units.length; i++) {
+    const needLevel = parseInt(units[i].getAttribute("data-level"), 10);
+    units[i].hidden = level < needLevel;
+  }
+  for (let j = 0; j < wings.length; j++) {
+    const needLevel = parseInt(wings[j].getAttribute("data-level"), 10);
+    wings[j].hidden = level < needLevel;
   }
 }
 
