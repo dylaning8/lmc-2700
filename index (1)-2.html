@@ -309,7 +309,7 @@
       cursor: pointer;
     }
 
-    /* Community people — Figma 25×46 (head 25 + body 22×46); single scale, no stretch */
+    /* Community people — Figma 25×69 (head 25px, body 22×46px #5167a9) */
     .people-layer {
       position: absolute;
       inset: 0;
@@ -319,18 +319,17 @@
     .map-person {
       position: absolute;
       width: 1.953125%;
-      aspect-ratio: 25 / 46;
+      aspect-ratio: 25 / 69;
       height: auto;
     }
     .map-person .person-body {
       position: absolute;
-      left: 50%;
-      bottom: 0;
-      transform: translateX(-50%);
+      left: 6%;
       width: 88%;
-      height: 100%;
+      top: 33.33%;
+      height: 66.67%;
       background: #5167a9;
-      border-radius: 18%;
+      border-radius: 18% / 8.7%;
     }
     .map-person .person-head {
       position: absolute;
@@ -339,13 +338,12 @@
       z-index: 1;
       transform: translateX(-50%);
       width: 100%;
-      aspect-ratio: 1;
-      height: auto;
+      height: 36.23%;
       border-radius: 50%;
     }
     .map-person .person-eye {
       position: absolute;
-      top: 36%;
+      top: 34%;
       width: 20%;
       aspect-ratio: 1;
       height: auto;
@@ -357,32 +355,9 @@
       position: absolute;
       left: 50%;
       transform: translateX(-50%);
-      width: 48%;
+      width: 60%;
+      height: 0;
       box-sizing: border-box;
-    }
-    .map-person.mood-happy .person-head { background: #efe6c8; }
-    .map-person.mood-happy .person-eye { background: #4a3828; }
-    .map-person.mood-happy .person-mouth {
-      top: 56%;
-      height: 0;
-      padding-top: 18%;
-      border-bottom: clamp(1px, 0.14vw, 3px) solid #4a3828;
-      border-radius: 0 0 100% 100%;
-      background: transparent;
-    }
-
-    .map-person.mood-neutral .person-head { background: #f7df8a; }
-    .map-person.mood-neutral .person-eye { background: #c8a115; }
-    .map-person.mood-neutral .person-mouth { display: none; }
-
-    .map-person.mood-angry .person-head { background: #c63f24; }
-    .map-person.mood-angry .person-eye { background: #601000; }
-    .map-person.mood-angry .person-mouth {
-      top: 62%;
-      height: 0;
-      padding-bottom: 16%;
-      border-top: clamp(1px, 0.14vw, 3px) solid #601000;
-      border-radius: 100% 100% 0 0;
       background: transparent;
     }
 
@@ -741,17 +716,17 @@ const PEOPLE_COUNT = 14;
 const peopleRoster = [];
 let peopleWanderActive = false;
 
-function makePerson(mood) {
+function makePerson() {
   const person = document.createElement("div");
-  person.className = "map-person mood-" + mood;
+  person.className = "map-person";
   person.setAttribute("aria-hidden", "true");
   person.innerHTML =
+    '<div class="person-body"></div>' +
     '<div class="person-head">' +
     '<span class="person-eye left"></span>' +
     '<span class="person-eye right"></span>' +
     '<span class="person-mouth"></span>' +
-    "</div>" +
-    '<div class="person-body"></div>';
+    "</div>";
   return person;
 }
 
@@ -765,6 +740,62 @@ function communityMood(approvalValue) {
   return "angry";
 }
 
+function personFaceColors(approvalValue) {
+  const headAngry = "#c63f24";
+  const headNeutral = "#f7df8a";
+  const headHappy = "#efe6c8";
+  const eyeAngry = "#601000";
+  const eyeNeutral = "#c8a115";
+  const eyeHappy = "#4a3828";
+
+  let headColor;
+  let eyeColor;
+  if (approvalValue <= 50) {
+    const t = approvalValue / 50;
+    headColor = mixHex(headAngry, headNeutral, t);
+    eyeColor = mixHex(eyeAngry, eyeNeutral, t);
+  } else {
+    const t = (approvalValue - 50) / 50;
+    headColor = mixHex(headNeutral, headHappy, t);
+    eyeColor = mixHex(eyeNeutral, eyeHappy, t);
+  }
+  return { head: headColor, eye: eyeColor };
+}
+
+function applyPersonFace(el, approvalValue) {
+  const colors = personFaceColors(approvalValue);
+  const head = el.querySelector(".person-head");
+  const mouth = el.querySelector(".person-mouth");
+  head.style.backgroundColor = colors.head;
+
+  const eyes = el.querySelectorAll(".person-eye");
+  for (let i = 0; i < eyes.length; i++) {
+    eyes[i].style.backgroundColor = colors.eye;
+  }
+
+  mouth.style.border = "none";
+  mouth.style.borderBottom = "";
+  mouth.style.borderTop = "";
+  mouth.style.paddingTop = "";
+  mouth.style.paddingBottom = "";
+  mouth.style.display = "block";
+
+  const mood = communityMood(approvalValue);
+  if (mood === "happy") {
+    mouth.style.top = "52%";
+    mouth.style.borderBottom = "2px solid " + colors.eye;
+    mouth.style.paddingTop = "24%";
+    mouth.style.borderRadius = "0 0 100% 100%";
+  } else if (mood === "angry") {
+    mouth.style.top = "56%";
+    mouth.style.borderTop = "2px solid " + colors.eye;
+    mouth.style.paddingBottom = "22%";
+    mouth.style.borderRadius = "100% 100% 0 0";
+  } else {
+    mouth.style.display = "none";
+  }
+}
+
 function applyPersonPosition(person) {
   person.el.style.left = person.x + "%";
   person.el.style.top = person.y + "%";
@@ -772,8 +803,7 @@ function applyPersonPosition(person) {
 
 function updatePeopleMoods(approvalValue) {
   for (let i = 0; i < peopleRoster.length; i++) {
-    const mood = communityMood(approvalValue);
-    peopleRoster[i].el.className = "map-person mood-" + mood;
+    applyPersonFace(peopleRoster[i].el, approvalValue);
   }
 }
 
@@ -806,8 +836,8 @@ function setupPeople() {
   }
 
   for (let i = 0; i < PEOPLE_COUNT; i++) {
-    const mood = communityMood(approval);
-    const el = makePerson(mood);
+    const el = makePerson();
+    applyPersonFace(el, approval);
     const walker = {
       el: el,
       x: 8 + Math.random() * 78,
