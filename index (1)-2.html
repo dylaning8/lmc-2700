@@ -945,33 +945,21 @@ function hideMapInfoHint() {
   document.getElementById("mapInfoHint").setAttribute("hidden", "");
 }
 
-function positionMapInfoHint(anchorEl) {
+function positionMapInfoHint(clientX, clientY) {
   const hint = document.getElementById("mapInfoHint");
   const scene = document.querySelector(".game-scene");
   const sceneBox = scene.getBoundingClientRect();
-  const anchor = anchorEl.getBoundingClientRect();
 
-  let left = anchor.right - sceneBox.left + 8;
-  let top = anchor.top - sceneBox.top;
-
-  if (top < 8) {
-    top = anchor.bottom - sceneBox.top + 8;
-  }
-  left = Math.max(8, left);
-  top = Math.max(8, top);
-
-  hint.style.left = left + "px";
-  hint.style.top = top + "px";
+  let left = clientX - sceneBox.left + 12;
+  let top = clientY - sceneBox.top + 12;
 
   const maxLeft = sceneBox.width - hint.offsetWidth - 8;
   const maxTop = sceneBox.height - hint.offsetHeight - 8;
-  if (left > maxLeft) {
-    left = Math.max(8, anchor.left - sceneBox.left - hint.offsetWidth - 8);
-    hint.style.left = left + "px";
-  }
-  if (top > maxTop) {
-    hint.style.top = Math.max(8, maxTop) + "px";
-  }
+  left = Math.max(8, Math.min(left, maxLeft));
+  top = Math.max(8, Math.min(top, maxTop));
+
+  hint.style.left = left + "px";
+  hint.style.top = top + "px";
 }
 
 function handleGameSceneHover(e) {
@@ -993,7 +981,7 @@ function handleGameSceneHover(e) {
 
   const hint = document.getElementById("mapInfoHint");
   hint.removeAttribute("hidden");
-  positionMapInfoHint(hit.anchor);
+  positionMapInfoHint(e.clientX, e.clientY);
 }
 
 function initMapInteraction() {
