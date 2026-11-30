@@ -33,6 +33,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      /* Match .title-scene / .game-scene size for full-bleed title chrome */
+      --scene-w: min(100vw, 100vh * 1280 / 832);
+      --scene-h: min(100vh, 100vw * 832 / 1280);
     }
     #titleScreen[hidden] { display: none; }
     body.title-visible main { display: none; }
@@ -48,15 +51,16 @@
       flex-shrink: 0;
     }
 
-    /* Sky strip */
+      /* Sky strip — full viewport width; height aligned to top of the scaled scene */
     .title-sky {
-      position: absolute;
+      position: fixed;
       left: 0;
-      top: 0;
-      width: 100%;
-      height: 17.07%;
+      width: 100vw;
+      top: calc((100vh - var(--scene-h)) / 2);
+      height: calc(var(--scene-h) * 0.1707);
       background: #b9f8ff;
       z-index: 1;
+      pointer-events: none;
     }
 
     /* Sun — yellow circle */
@@ -104,9 +108,10 @@
     }
     .title-banner {
       position: absolute;
-      left: 0;
+      /* Pull plate to the left edge of the screen when the scene is letterboxed */
+      left: calc((100vw - var(--scene-w)) / -2);
       top: 0;
-      width: 86.8%;
+      width: calc((100vw - var(--scene-w)) / 2 + var(--scene-w) * 0.623 * 0.868);
       height: 100%;
       background: rgba(153, 153, 153, 0.5);
       /* Black notch at bottom-right (from Figma) */
