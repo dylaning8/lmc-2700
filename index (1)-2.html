@@ -4,111 +4,546 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ambivalence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pontano+Sans:wght@300..700&display=swap" rel="stylesheet">
   <style>
     html, body {
       height: 100%;
       margin: 0;
     }
     body {
-      font-family: Arial, sans-serif;
+      font-family: "Pontano Sans", sans-serif;
+      font-optical-sizing: auto;
+      font-style: normal;
       background: #bde773;
       color: #202c0b;
       overflow: hidden;
     }
 
-    /* Start screen  */
+    /*
+      Start screen — layout from Figma frame "MacBook Air - 5" (1280×832).
+      Positions use % so the scene scales with the window.
+    */
     #titleScreen {
       position: fixed;
       inset: 0;
       background: #bde773;
       overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     #titleScreen[hidden] { display: none; }
     body.title-visible main { display: none; }
-    .title-scene {
+
+    /* Figma frames are 1280×832 — scale uniformly so nothing stretches on wide screens */
+    .title-scene,
+    .game-scene {
       position: relative;
-      width: 100%;
-      height: 100%;
+      width: min(100vw, 100vh * 1280 / 832);
+      height: min(100vh, 100vw * 832 / 1280);
+      aspect-ratio: 1280 / 832;
       background: #bde773;
+      flex-shrink: 0;
     }
-    .title-scene .title-sky,
-    .title-scene img,
-    .title-scene h1,
-    .title-scene .title-datacenter,
-    .title-scene button { position: absolute; }
-    .title-river { left: -6%; top: 12%; width: 84%; z-index: 0; }
-    .title-sky { top: 0; left: 0; width: 100%; height: 17%; background: #b9f8ff; z-index: 1; }
-    .title-sun { right: 8%; top: 5%; width: 2.4%; }
-    .title-heading img { left: 0; top: 21%; width: 54%; }
-    .title-heading h1 {
-      left: 9%;
-      top: 23%;
-      margin: 0;
-      font-family: Georgia, serif;
-      font-size: clamp(2.5rem, 7.4vw, 6rem);
-      color: #202c0b;
+
+    /* Sky strip */
+    .title-sky {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 17.07%;
+      background: #b9f8ff;
+      z-index: 1;
     }
-    .title-tree { width: 6.8%; }
-    .title-tree.t1 { left: 44.5%; top: 54.3%; }
-    .title-tree.t2 { left: 91.8%; top: 62.5%; }
-    .title-tree.t3 { left: 37.7%; top: 49.2%; }
-    .title-tree.t4 { left: 48.1%; top: 58.3%; }
-    .title-tree.t5 { left: 44.1%; top: 67.1%; }
-    .title-tree.t6 { left: 31.4%; top: 59.3%; }
-    .title-house { width: 8.6%; }
-    .title-house.h1 { right: 12%; top: 21%; }
-    .title-house.h2 { right: 6%; top: 25%; }
-    .title-datacenter {
-      right: 6%;
-      top: 44%;
-      width: 25%;
-      height: 31%;
-      background: #847f75;
-      border-top: 12px solid #565045;
+
+    /* Sun — yellow circle */
+    .title-sun {
+      position: absolute;
+      left: 86.09%;
+      top: 4.81%;
+      width: 2.42%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #ffeb33;
       z-index: 2;
     }
-    .title-tree { z-index: 3; }
-    .title-house, .title-start, .title-heading, .title-sun { z-index: 4; }
+
+    /*
+      River — simplified from Figma's curved ribbon (no SVG).
+      One rounded shape + clip-path outline.
+    */
+    .title-river {
+      position: absolute;
+      left: -5.78%;
+      top: 11.78%;
+      width: 84.7%;
+      aspect-ratio: 1084 / 246.3;
+      height: auto;
+      background: #c1ffd7;
+      border-radius: 200px;
+      transform: rotate(-7deg);
+      clip-path: polygon(
+        0% 92%, 12% 78%, 28% 82%, 42% 62%, 58% 68%,
+        74% 42%, 90% 28%, 100% 22%,
+        100% 38%, 92% 52%, 76% 68%, 58% 82%, 38% 90%, 18% 96%, 0% 100%
+      );
+      z-index: 0;
+    }
+
+    /* Gray title plate + "Ambivalence" */
+    .title-heading {
+      position: absolute;
+      left: 0;
+      top: 20.79%;
+      width: 62.3%;
+      height: 16.6%;
+      z-index: 3;
+    }
+    .title-banner {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 86.8%;
+      height: 100%;
+      background: rgba(153, 153, 153, 0.5);
+      /* Black notch at bottom-right (from Figma) */
+      clip-path: polygon(0 0, 100% 0, 100% 38%, 88% 100%, 0 100%);
+    }
+    .title-heading h1 {
+      position: absolute;
+      left: 14%;
+      top: 11%;
+      margin: 0;
+      font-family: "Pontano Sans", sans-serif;
+      font-weight: 700;
+      font-size: clamp(2.75rem, 7.5vw, 6rem);
+      letter-spacing: -0.06em;
+      color: #202c0b;
+    }
+
+    /* Start button */
     .title-start {
-      left: 10%;
-      top: 66%;
+      position: absolute;
+      left: 10.08%;
+      top: 65.87%;
+      z-index: 5;
       border: none;
       border-radius: 8px;
       padding: 8px 20px;
       background: rgba(251, 251, 251, 0.6);
-      font-size: clamp(1.5rem, 3.7vw, 3rem);
+      font-size: clamp(1.5rem, 3.75vw, 3rem);
       font-weight: 600;
       color: #202c0b;
       cursor: pointer;
     }
 
-    /* Game map and UI */
+    /* Trees — oval canopy + trunk (title and gameplay) */
+    .map-tree,
+    .title-tree {
+      position: absolute;
+      width: 6.796875%;
+      aspect-ratio: 87 / 127;
+      height: auto;
+      z-index: 3;
+    }
+    .map-tree .tree-leaves,
+    .title-tree .tree-leaves {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 58%;
+      border-radius: 50%;
+      background: #808d65;
+    }
+    .map-tree .tree-trunk,
+    .title-tree .tree-trunk {
+      position: relative;
+      z-index: 1;
+      width: 26%;
+      height: 44%;
+      margin: -6% auto 0;
+      background: #6d5f3e;
+    }
+    .map-tree.health-2 .tree-leaves { background: #a8996b; }
+    .map-tree.health-2 .tree-trunk { background: #796f4a; }
+    .map-tree.health-3 .tree-leaves { background: #b59372; }
+    .map-tree.health-3 .tree-trunk { background: #746f41; }
+    /* Tree look during play is driven by JS after End turn (health-* classes are fallback) */
+    .title-tree.t1 { left: 44.53%; top: 54.33%; }
+    .title-tree.t2 { left: 91.8%;  top: 62.5%;  }
+    .title-tree.t3 { left: 37.73%; top: 49.16%; }
+    .title-tree.t4 { left: 48.13%; top: 58.29%; }
+    .title-tree.t5 { left: 44.06%; top: 67.07%; }
+    .title-tree.t6 { left: 31.41%; top: 59.25%; }
+
+    /* Houses — roof on wall (title and gameplay) */
+    .map-house,
+    .title-house {
+      position: absolute;
+      width: 8.71875%;
+      aspect-ratio: 111.6 / 123.1;
+      height: auto;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+    }
+    .map-house .house-wall,
+    .title-house .house-wall {
+      width: 64%;
+      height: 48%;
+      background: #fdf2db;
+      flex-shrink: 0;
+    }
+    .map-house .house-roof,
+    .title-house .house-roof {
+      width: 0;
+      height: 0;
+      flex-shrink: 0;
+      border-left: 2.15em solid transparent;
+      border-right: 2.15em solid transparent;
+      border-bottom: 1.85em solid #5e5a57;
+    }
+    .title-house.h1 { left: 81.64%; top: 20.79%; }
+    .title-house.h2 { left: 86.48%; top: 24.52%; }
+
+    /* Data center — gray blocks from Figma */
+    .title-dc-cap {
+      position: absolute;
+      height: 1.8%;
+      background: #565045;
+      z-index: 2;
+    }
+    .title-dc-cap.c1 { left: 55.31%; top: 41.95%; width: 6.8%; }
+    .title-dc-cap.c2 { left: 63.91%; top: 41.95%; width: 6.8%; }
+    .title-dc-cap.c3 { left: 72.5%;  top: 41.95%; width: 6.88%; }
+    .title-dc-cap.wing {
+      left: 80.08%;
+      top: 56.85%;
+      width: 14.38%;
+    }
+
+    .title-dc-main {
+      position: absolute;
+      left: 54.69%;
+      top: 43.63%;
+      width: 25.4%;
+      height: 31.1%;
+      background: #847f75;
+      z-index: 2;
+    }
+    .title-dc-stripe {
+      position: absolute;
+      top: 0;
+      width: 0.47%;
+      height: 100%;
+      background: #777267;
+    }
+    .title-dc-stripe.s1 { left: 2.46%; }
+    .title-dc-stripe.s2 { left: 27.38%; }
+    .title-dc-stripe.s3 { left: 36.31%; }
+    .title-dc-stripe.s4 { left: 61.23%; }
+    .title-dc-stripe.s5 { left: 70.15%; }
+    .title-dc-stripe.s6 { left: 95.38%; }
+
+    .title-dc-wing {
+      position: absolute;
+      left: 80.08%;
+      top: 58.65%;
+      width: 15.16%;
+      height: 16.1%;
+      background: #847f75;
+      z-index: 2;
+    }
+
+    /* Game map — Figma "MacBook Air - 4" (1280×832), HTML/CSS only */
     #gameScreen {
       position: fixed;
       inset: 0;
       background: #bde773;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     #gameScreen[hidden] { display: none; }
-    main { height: 100%; }
-    .game-scene {
-      position: relative;
+    main {
       width: 100%;
       height: 100%;
-      background: #bde773;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .game-map, #landscape {
-      display: block;
+    .game-field {
       position: absolute;
-      left: 0;
-      top: 0;
-      width: 100%;
-      height: 100%;
+      inset: 0;
+      background: #bde773;
+      z-index: 0;
     }
-    .river-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-    #riverGraphic { position: absolute; left: -5.55%; top: -12.62%; width: 79.14%; }
-    .tree-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-    .tree-layer img { position: absolute; width: 6.8%; height: auto; }
-    #landscape { pointer-events: none; z-index: 3; }
+    .river-wrap {
+      position: absolute;
+      left: -5.55%;
+      top: -12.62%;
+      width: 79.14%;
+      aspect-ratio: 1013 / 397.7;
+      height: auto;
+      z-index: 2;
+      cursor: pointer;
+    }
+    .game-river {
+      position: absolute;
+      inset: 0;
+      background: #c1ffd7;
+      border-radius: 220px;
+      transform: rotate(-9deg);
+      transform-origin: 20% 80%;
+      clip-path: polygon(
+        0% 88%, 10% 72%, 26% 76%, 40% 56%, 56% 62%,
+        72% 38%, 88% 24%, 100% 18%,
+        100% 36%, 90% 50%, 74% 66%, 56% 80%, 36% 88%, 16% 94%, 0% 100%
+      );
+      pointer-events: none;
+    }
+    .game-river.river-2 { transform: rotate(-9deg) scale(0.9); opacity: 0.95; }
+    .game-river.river-3 { transform: rotate(-9deg) scale(0.75); opacity: 0.9; }
+    .game-river.river-4 { transform: rotate(-9deg) scale(0.58); opacity: 0.85; }
+
+    .tree-layer,
+    .house-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .map-tree,
+    .map-house {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    /* Community people — Figma 25×69 (head 25px, body 22×46px #5167a9) */
+    .people-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .map-person {
+      position: absolute;
+      width: 1.953125%;
+      aspect-ratio: 25 / 69;
+      height: auto;
+    }
+    .map-person .person-body {
+      position: absolute;
+      left: 6%;
+      width: 88%;
+      top: 33.33%;
+      height: 66.67%;
+      background: #5167a9;
+      border-radius: 18% / 8.7%;
+    }
+    .map-person .person-head {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      z-index: 1;
+      transform: translateX(-50%);
+      width: 100%;
+      height: 36.23%;
+      border-radius: 50%;
+    }
+    .map-person .person-eye {
+      position: absolute;
+      top: 34%;
+      width: 20%;
+      aspect-ratio: 1;
+      height: auto;
+      border-radius: 50%;
+    }
+    .map-person .person-eye.left { left: 20%; }
+    .map-person .person-eye.right { right: 20%; }
+    .map-person .person-mouth {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60%;
+      height: 0;
+      box-sizing: border-box;
+      background: transparent;
+    }
+
+    /* Data center grows by level (divs match old canvas layout) */
+    .game-datacenter {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .dc-platform,
+    .dc-row,
+    .dc-unit {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    /* Wings use inset:0 only to position cap/body — must not steal map clicks */
+    .dc-wing {
+      pointer-events: none;
+    }
+    .dc-wing .dc-cap,
+    .dc-wing .dc-body {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .game-datacenter .dc-unit[hidden],
+    .game-datacenter .dc-wing[hidden] {
+      display: none;
+    }
+    /*
+      Tower sizes are % of the GAME scene (see .dc-row width/height).
+      Do not put % width on .dc-unit alone — flex row was shrinking to a tiny sliver.
+    */
+    .dc-platform {
+      position: absolute;
+      left: 39.53%;
+      top: 38.58%;
+      width: 13.125%;
+      aspect-ratio: 168 / 134;
+      height: auto;
+      background: #847f75;
+    }
+    .dc-row {
+      position: absolute;
+      left: 39.84%;
+      top: 37.74%;
+      width: 12.5%;
+      aspect-ratio: 160 / 141;
+      height: auto;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 0.45%;
+      z-index: 1;
+    }
+    .dc-unit {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      transform-origin: bottom center;
+    }
+    .dc-cap {
+      width: 100%;
+      height: 6.25%;
+      min-height: 6px;
+      flex-shrink: 0;
+      background: #565045;
+    }
+    .dc-body {
+      flex: 1;
+      width: 100%;
+      position: relative;
+      background: #8c867c;
+    }
+    .dc-body .dc-line {
+      position: absolute;
+      top: 0;
+      width: 3px;
+      height: 100%;
+      background: #777267;
+    }
+    .dc-body .dc-line.l1 { left: 0; }
+    .dc-body .dc-line.l2 { right: 0; }
+    .dc-wing {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      transform-origin: bottom center;
+    }
+    .dc-wing .dc-cap {
+      position: absolute;
+      height: 8px;
+    }
+    .dc-wing .dc-body {
+      position: absolute;
+    }
+    .dc-wing-right .dc-cap { left: 50.65%; top: 45.43%; width: 7.42%; }
+    .dc-wing-right .dc-body { left: 50.65%; top: 46.39%; width: 7.81%; height: 8.3%; }
+    .dc-wing-left .dc-cap { left: 33.8%; top: 45.43%; width: 7.42%; }
+    .dc-wing-left .dc-body { left: 33.8%; top: 46.39%; width: 7.81%; height: 8.3%; }
+    /* Figma "Impact" style panel (node 5:241) — shared by pop-up and hover hint */
+    .map-panel {
+      border: 2px solid #cecece;
+      border-radius: 8px;
+      background: rgba(251, 251, 251, 0.6);
+      color: #000;
+    }
+    .map-info-hint {
+      position: absolute;
+      z-index: 19;
+      padding: 8px 14px;
+      font-size: clamp(0.8rem, 1.4vw, 1rem);
+      font-weight: bold;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .map-info-hint[hidden] { display: none; }
+    .map-popup {
+      position: absolute;
+      z-index: 20;
+      min-width: 220px;
+      max-width: 320px;
+      padding: 16px;
+      pointer-events: auto;
+      font-size: clamp(0.85rem, 1.6vw, 1.25rem);
+    }
+    .map-popup[hidden] { display: none; }
+    .map-popup-title {
+      margin: 0 0 9px;
+      font-size: 1.15em;
+      font-weight: bold;
+    }
+    .map-popup-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0;
+      line-height: 1.4;
+    }
+    .map-popup-row + .map-popup-row {
+      margin-top: 6px;
+    }
+    .map-popup-label { color: #000; }
+    .map-popup-value { color: #626262; white-space: nowrap; }
+    .map-popup-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #cecece;
+      width: 100%;
+    }
+    .map-popup-actions[hidden] { display: none; }
+    .map-popup-actions button {
+      width: 100%;
+      padding: 8px 10px;
+      cursor: pointer;
+      border: 1px solid #cecece;
+      border-radius: 6px;
+      background: #fff;
+      font-size: 0.95em;
+      text-align: left;
+    }
+    .map-popup-actions button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     .game-hud {
       position: absolute;
       inset: 0;
@@ -129,104 +564,203 @@
     }
     .hud-left h1 {
       margin: 0 0 6px;
-      font-family: Georgia, serif;
       font-size: clamp(1.1rem, 2.4vw, 1.6rem);
+      font-weight: 700;
     }
     .hud-left p { margin: 4px 0; }
-    .hud-right {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      text-align: right;
-    }
-    .hud-right p { margin: 4px 0; }
     .hud-bottom {
       position: absolute;
       left: 12px;
+      bottom: 12px;
+      max-width: min(70%, 520px);
+      pointer-events: auto;
+      padding: 8px 12px;
+    }
+    .hud-end-turn-wrap {
+      position: absolute;
       right: 12px;
       bottom: 12px;
       pointer-events: auto;
     }
-    .hud-hint { margin: 0 0 8px; }
-    .hud-actions {
-      display: flex;
-      gap: 8px;
-      width: 100%;
-    }
-    .hud-actions button {
-      flex: 1;
-      padding: 10px 8px;
+    .hud-hint { margin: 0 0 4px; line-height: 1.35; }
+    .btn-primary {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      background: #202c0b;
+      color: #eef2df;
+      font-family: inherit;
+      font-size: 1.05em;
+      font-weight: 600;
       cursor: pointer;
     }
-    .hud-actions button:disabled { cursor: default; }
-    .hud-extra {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-      align-items: center;
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
-    .hud-extra button { padding: 8px 14px; cursor: pointer; }
-    #message { margin: 0 0 6px; min-height: 1.2em; }
-    .hud-win { margin: 0; font-size: 0.9em; opacity: 0.85; }
+    #message {
+      margin: 0 0 4px;
+    }
+    #message:empty {
+      display: none;
+    }
+    .hud-win { margin: 4px 0 0; font-size: 0.85em; line-height: 1.35; opacity: 0.85; }
+
+    .turn-feedback {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 25;
+      max-width: min(92%, 420px);
+      padding: 14px 22px;
+      text-align: center;
+      font-weight: 600;
+      line-height: 1.4;
+      pointer-events: none;
+      transform: translate(-50%, calc(-50% + 12px));
+      opacity: 0;
+    }
+    .turn-feedback[hidden] { display: none; }
+    .turn-feedback.is-visible {
+      animation: turn-feedback-in 0.4s ease forwards;
+    }
+    .turn-feedback.is-hiding {
+      animation: turn-feedback-out 0.35s ease forwards;
+    }
+    @keyframes turn-feedback-in {
+      from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); }
+      to { opacity: 1; transform: translate(-50%, -50%); }
+    }
+    @keyframes turn-feedback-out {
+      from { opacity: 1; transform: translate(-50%, -50%); }
+      to { opacity: 0; transform: translate(-50%, calc(-50% - 10px)); }
+    }
+    .turn-feedback .turn-feedback-text {
+      margin: 0;
+    }
+    .turn-feedback--end {
+      pointer-events: auto;
+      max-width: min(92%, 480px);
+      padding: 22px 28px;
+    }
+    .turn-feedback--end .turn-feedback-text {
+      margin: 0 0 18px;
+      font-size: clamp(1.25rem, 3vw, 1.85rem);
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .turn-feedback-restart {
+      width: 100%;
+      font-size: 1.05em;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .turn-feedback.is-visible {
+        animation: none;
+        opacity: 1;
+        transform: translate(-50%, -50%);
+      }
+      .turn-feedback.is-hiding {
+        animation: none;
+        opacity: 0;
+        transform: translate(-50%, -50%);
+      }
+    }
   </style>
 </head>
 <body class="title-visible">
 <section id="titleScreen">
   <div class="title-scene">
-    <img class="title-river" src="assets/river.svg" alt="">
+    <div class="title-river" aria-hidden="true"></div>
     <div class="title-sky"></div>
-    <img class="title-sun" src="assets/sun.svg" alt="">
+    <div class="title-sun" aria-hidden="true"></div>
+
     <div class="title-heading">
-      <img src="assets/title-banner.svg" alt="">
+      <div class="title-banner" aria-hidden="true"></div>
       <h1>Ambivalence</h1>
     </div>
-    <img class="title-tree t1" src="assets/group17.svg" alt="">
-    <img class="title-tree t3" src="assets/group17.svg" alt="">
-    <img class="title-tree t4" src="assets/group17.svg" alt="">
-    <img class="title-tree t5" src="assets/group17.svg" alt="">
-    <img class="title-tree t6" src="assets/group17.svg" alt="">
-    <div class="title-datacenter"></div>
-    <img class="title-tree t2" src="assets/group17.svg" alt="">
-    <img class="title-house h1" src="assets/group5.svg" alt="">
-    <img class="title-house h2" src="assets/group5.svg" alt="">
+
     <button type="button" class="title-start" onclick="startGame()">Start</button>
+
+    <div class="title-dc-cap c1" aria-hidden="true"></div>
+    <div class="title-dc-cap c2" aria-hidden="true"></div>
+    <div class="title-dc-cap c3" aria-hidden="true"></div>
+    <div class="title-dc-cap wing" aria-hidden="true"></div>
+    <div class="title-dc-main" aria-hidden="true">
+      <div class="title-dc-stripe s1"></div>
+      <div class="title-dc-stripe s2"></div>
+      <div class="title-dc-stripe s3"></div>
+      <div class="title-dc-stripe s4"></div>
+      <div class="title-dc-stripe s5"></div>
+      <div class="title-dc-stripe s6"></div>
+    </div>
+    <div class="title-dc-wing" aria-hidden="true"></div>
+
+    <div class="title-tree t3" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+    <div class="title-tree t6" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+    <div class="title-tree t1" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+    <div class="title-tree t4" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+    <div class="title-tree t5" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+    <div class="title-tree t2" aria-hidden="true"><div class="tree-leaves"></div><div class="tree-trunk"></div></div>
+
+    <div class="title-house h1" aria-hidden="true"><div class="house-roof"></div><div class="house-wall"></div></div>
+    <div class="title-house h2" aria-hidden="true"><div class="house-roof"></div><div class="house-wall"></div></div>
   </div>
 </section>
 
 <main>
   <section id="gameScreen" hidden>
     <div class="game-scene">
-      <img class="game-map" src="assets/game-background.svg" alt="">
-      <div class="river-layer">
-        <img id="riverGraphic" src="assets/river-state-1.svg" alt="">
-      </div>
+      <div class="game-field" aria-hidden="true"></div>
+      <div id="peopleLayer" class="people-layer" aria-hidden="true"></div>
       <div id="treeLayer" class="tree-layer"></div>
-      <canvas id="landscape" width="1280" height="832" aria-hidden="true"></canvas>
+      <div id="houseLayer" class="house-layer"></div>
+      <div class="river-wrap" id="riverWrap" role="button" tabindex="0" aria-label="River stats">
+        <div id="gameRiver" class="game-river river-1" aria-hidden="true"></div>
+      </div>
+      <div id="dataCenter" class="game-datacenter" aria-hidden="true">
+        <div class="dc-platform"></div>
+        <div class="dc-row">
+          <div class="dc-unit" data-level="1">
+            <div class="dc-cap"></div>
+            <div class="dc-body"><span class="dc-line l1"></span><span class="dc-line l2"></span></div>
+          </div>
+          <div class="dc-unit" data-level="2" hidden>
+            <div class="dc-cap"></div>
+            <div class="dc-body"><span class="dc-line l1"></span><span class="dc-line l2"></span></div>
+          </div>
+          <div class="dc-unit" data-level="3" hidden>
+            <div class="dc-cap"></div>
+            <div class="dc-body"><span class="dc-line l1"></span><span class="dc-line l2"></span></div>
+          </div>
+        </div>
+        <div class="dc-wing dc-wing-right" data-level="4" hidden>
+          <div class="dc-cap"></div>
+          <div class="dc-body"></div>
+        </div>
+        <div class="dc-wing dc-wing-left" data-level="5" hidden>
+          <div class="dc-cap"></div>
+          <div class="dc-body"></div>
+        </div>
+      </div>
+      <div id="turnFeedback" class="turn-feedback map-panel" hidden role="status" aria-live="polite"></div>
+      <div id="mapInfoHint" class="map-info-hint map-panel" hidden>View Info</div>
+      <div id="mapPopup" class="map-popup map-panel" hidden role="dialog" aria-live="polite">
+        <h2 id="mapPopupTitle" class="map-popup-title"></h2>
+        <div id="mapPopupRows"></div>
+        <div id="mapPopupActions" class="map-popup-actions" hidden></div>
+      </div>
       <div class="game-hud">
         <div class="hud-block hud-left">
           <h1>Ambivalence</h1>
           <p id="turnInfo">Turn 1/12</p>
-          <p id="levelInfo">Level 1/5</p>
-        </div>
-        <div class="hud-block hud-right">
-          <p id="moneyStat">Money: $200</p>
-          <p id="waterStat">Water: 100</p>
-          <p id="approvalStat">Approval: 80</p>
         </div>
         <div class="hud-bottom hud-block">
           <p id="message" role="status"></p>
-          <p class="hud-hint">Choose up to one action, then end your turn.</p>
-          <div class="hud-actions">
-            <button id="expand" onclick="takeAction('expand')">Expand</button>
-            <button id="community" onclick="takeAction('community')">Help community ($30)</button>
-            <button id="cooling" onclick="takeAction('cooling')">Better cooling ($50)</button>
-          </div>
-          <div class="hud-extra">
-            <button id="endTurn" onclick="endTurn()">End turn</button>
-            <button type="button" onclick="startGame()">Restart</button>
-            <p class="hud-win">Win: level 5 by turn 12, 30+ approval, 20+ water.</p>
-          </div>
+          <p class="hud-hint">Click houses or the data center on the map for upgrades, then end your turn.</p>
+          <p class="hud-win">Win: level 5 by turn 12, 30+ approval, 20+ water.</p>
+        </div>
+        <div class="hud-end-turn-wrap">
+          <button id="endTurn" type="button" class="btn-primary" onclick="endTurn()">End turn</button>
         </div>
       </div>
     </div>
@@ -239,19 +773,192 @@
 let money, water, approval, level, turn;
 let cooling, actionUsed, gameOver;
 
-const canvas = document.getElementById("landscape");
-const ctx = canvas.getContext("2d");
+// What the map is currently showing (updates only after End turn animation)
+let shownWater = 100;
+let shownLevel = 1;
+let sceneAnimating = false;
+
+let mapPopupKind = null;
+let mapPopupAnchor = null;
+let turnFeedbackHideTimer = null;
+let turnFeedbackRemoveTimer = null;
+
+const TURN_ANIMATION_MS = 3000;
+
+// River size from water amount (0–100)
+const RIVER_BREAKPOINTS = [
+  { water: 80, scale: 1, opacity: 1 },
+  { water: 60, scale: 0.9, opacity: 0.95 },
+  { water: 40, scale: 0.75, opacity: 0.9 },
+  { water: 0, scale: 0.58, opacity: 0.85 }
+];
+
 const MAP_W = 1280;
 const MAP_H = 832;
 
-// Positions for where trees sits on the map.
+// Tree positions from Figma gameplay frame
 const treeSpots = [
   [17, 288], [97, 630], [153, 590], [174, 332], [218, 311], [343, 367],
   [396, 311], [449, 634], [753, 179], [812, 212], [821, 416], [939, 626],
   [988, 420], [1075, 325], [1124, 283]
 ];
 
-// More water means healthier trees (1 is healthiest tree) and more river water.
+// House positions from Figma gameplay frame
+const houseSpots = [
+  [85, 467], [880, 91], [942, 122], [530, 615], [624, 584],
+  [662, 677], [1008, 661], [1106, 600]
+];
+
+const PEOPLE_COUNT = 14;
+const peopleRoster = [];
+let peopleWanderActive = false;
+
+function makePerson() {
+  const person = document.createElement("div");
+  person.className = "map-person";
+  person.setAttribute("aria-hidden", "true");
+  person.innerHTML =
+    '<div class="person-body"></div>' +
+    '<div class="person-head">' +
+    '<span class="person-eye left"></span>' +
+    '<span class="person-eye right"></span>' +
+    '<span class="person-mouth"></span>' +
+    "</div>";
+  return person;
+}
+
+function communityMood(approvalValue) {
+  if (approvalValue > 66.67) {
+    return "happy";
+  }
+  if (approvalValue > 33.33) {
+    return "neutral";
+  }
+  return "angry";
+}
+
+function personFaceColors(approvalValue) {
+  const headAngry = "#c63f24";
+  const headNeutral = "#f7df8a";
+  const headHappy = "#efe6c8";
+  const eyeAngry = "#601000";
+  const eyeNeutral = "#c8a115";
+  const eyeHappy = "#4a3828";
+
+  let headColor;
+  let eyeColor;
+  if (approvalValue <= 50) {
+    const t = approvalValue / 50;
+    headColor = mixHex(headAngry, headNeutral, t);
+    eyeColor = mixHex(eyeAngry, eyeNeutral, t);
+  } else {
+    const t = (approvalValue - 50) / 50;
+    headColor = mixHex(headNeutral, headHappy, t);
+    eyeColor = mixHex(eyeNeutral, eyeHappy, t);
+  }
+  return { head: headColor, eye: eyeColor };
+}
+
+function applyPersonFace(el, approvalValue) {
+  const colors = personFaceColors(approvalValue);
+  const head = el.querySelector(".person-head");
+  const mouth = el.querySelector(".person-mouth");
+  head.style.backgroundColor = colors.head;
+
+  const eyes = el.querySelectorAll(".person-eye");
+  for (let i = 0; i < eyes.length; i++) {
+    eyes[i].style.backgroundColor = colors.eye;
+  }
+
+  mouth.style.border = "none";
+  mouth.style.borderBottom = "";
+  mouth.style.borderTop = "";
+  mouth.style.paddingTop = "";
+  mouth.style.paddingBottom = "";
+  mouth.style.display = "block";
+
+  const mood = communityMood(approvalValue);
+  if (mood === "happy") {
+    mouth.style.top = "52%";
+    mouth.style.borderBottom = "2px solid " + colors.eye;
+    mouth.style.paddingTop = "24%";
+    mouth.style.borderRadius = "0 0 100% 100%";
+  } else if (mood === "angry") {
+    mouth.style.top = "56%";
+    mouth.style.borderTop = "2px solid " + colors.eye;
+    mouth.style.paddingBottom = "22%";
+    mouth.style.borderRadius = "100% 100% 0 0";
+  } else {
+    mouth.style.display = "none";
+  }
+}
+
+function applyPersonPosition(person) {
+  person.el.style.left = person.x + "%";
+  person.el.style.top = person.y + "%";
+}
+
+function updatePeopleMoods(approvalValue) {
+  for (let i = 0; i < peopleRoster.length; i++) {
+    applyPersonFace(peopleRoster[i].el, approvalValue);
+  }
+}
+
+function tickPeopleWander() {
+  const gameOn = !document.getElementById("gameScreen").hidden;
+  if (gameOn) {
+    for (let i = 0; i < peopleRoster.length; i++) {
+      const person = peopleRoster[i];
+      person.x += person.vx;
+      person.y += person.vy;
+      if (person.x < 3 || person.x > 90) {
+        person.vx *= -1;
+      }
+      if (person.y < 48 || person.y > 86) {
+        person.vy *= -1;
+      }
+      person.x = Math.max(3, Math.min(90, person.x));
+      person.y = Math.max(48, Math.min(86, person.y));
+      applyPersonPosition(person);
+    }
+  }
+  requestAnimationFrame(tickPeopleWander);
+}
+
+function setupPeople() {
+  const layer = document.getElementById("peopleLayer");
+  if (peopleRoster.length > 0) {
+    updatePeopleMoods(approval);
+    return;
+  }
+
+  for (let i = 0; i < PEOPLE_COUNT; i++) {
+    const el = makePerson();
+    applyPersonFace(el, approval);
+    const walker = {
+      el: el,
+      x: 8 + Math.random() * 78,
+      y: 52 + Math.random() * 30,
+      vx: (Math.random() - 0.5) * 0.018,
+      vy: (Math.random() - 0.5) * 0.018
+    };
+    if (Math.abs(walker.vx) < 0.004) {
+      walker.vx = walker.vx < 0 ? -0.006 : 0.006;
+    }
+    if (Math.abs(walker.vy) < 0.004) {
+      walker.vy = walker.vy < 0 ? -0.006 : 0.006;
+    }
+    peopleRoster.push(walker);
+    applyPersonPosition(walker);
+    layer.appendChild(el);
+  }
+
+  if (!peopleWanderActive) {
+    peopleWanderActive = true;
+    requestAnimationFrame(tickPeopleWander);
+  }
+}
+
 function waterArtLevel(water) {
   if (water >= 80) return 1;
   if (water >= 60) return 2;
@@ -259,28 +966,608 @@ function waterArtLevel(water) {
   return 4;
 }
 
-function setupTrees() {
-  const layer = document.getElementById("treeLayer");
-  if (layer.children.length > 0) return;
+function makeTree() {
+  const tree = document.createElement("div");
+  tree.className = "map-tree health-1";
+  tree.setAttribute("aria-hidden", "true");
+  tree.innerHTML =
+    '<div class="tree-leaves"></div><div class="tree-trunk"></div>';
+  return tree;
+}
+
+function makeHouse() {
+  const house = document.createElement("div");
+  house.className = "map-house";
+  house.setAttribute("aria-hidden", "true");
+  house.innerHTML =
+    '<div class="house-roof"></div><div class="house-wall"></div>';
+  return house;
+}
+
+function placeOnMap(el, x, y) {
+  el.style.left = (x / MAP_W * 100) + "%";
+  el.style.top = (y / MAP_H * 100) + "%";
+}
+
+function setupMapDecor() {
+  const treeLayer = document.getElementById("treeLayer");
+  const houseLayer = document.getElementById("houseLayer");
+  if (treeLayer.children.length > 0) return;
+
   for (let i = 0; i < treeSpots.length; i++) {
-    const img = document.createElement("img");
-    img.src = "assets/tree-state-1.svg";
-    img.style.left = (treeSpots[i][0] / MAP_W * 100) + "%";
-    img.style.top = (treeSpots[i][1] / MAP_H * 100) + "%";
-    img.alt = "";
-    layer.appendChild(img);
+    const tree = makeTree();
+    placeOnMap(tree, treeSpots[i][0], treeSpots[i][1]);
+    treeLayer.appendChild(tree);
+  }
+
+  for (let j = 0; j < houseSpots.length; j++) {
+    const house = makeHouse();
+    placeOnMap(house, houseSpots[j][0], houseSpots[j][1]);
+    houseLayer.appendChild(house);
+  }
+
+}
+
+function biodiversityLabel(w) {
+  if (w >= 80) return "High";
+  if (w >= 50) return "Medium";
+  return "Low";
+}
+
+function environmentalHealthLabel(w) {
+  if (w >= 80) return "Healthy";
+  if (w >= 60) return "Fair";
+  if (w >= 40) return "Stressed";
+  return "Poor";
+}
+
+function showMapPopup() {
+  document.getElementById("mapPopup").removeAttribute("hidden");
+}
+
+function hideTurnFeedback() {
+  const el = document.getElementById("turnFeedback");
+  if (turnFeedbackHideTimer) {
+    clearTimeout(turnFeedbackHideTimer);
+    turnFeedbackHideTimer = null;
+  }
+  if (turnFeedbackRemoveTimer) {
+    clearTimeout(turnFeedbackRemoveTimer);
+    turnFeedbackRemoveTimer = null;
+  }
+  el.classList.remove("is-visible", "is-hiding", "turn-feedback--end");
+  el.setAttribute("hidden", "");
+  el.innerHTML = "";
+}
+
+function showTurnFeedback(text, isGameEnd) {
+  const el = document.getElementById("turnFeedback");
+  hideTurnFeedback();
+  el.removeAttribute("hidden");
+
+  const textEl = document.createElement("p");
+  textEl.className = "turn-feedback-text";
+  textEl.textContent = text;
+  el.appendChild(textEl);
+
+  if (isGameEnd) {
+    el.classList.add("turn-feedback--end");
+    const restartBtn = document.createElement("button");
+    restartBtn.type = "button";
+    restartBtn.className = "btn-primary turn-feedback-restart";
+    restartBtn.textContent = "Restart";
+    restartBtn.addEventListener("click", function () {
+      hideTurnFeedback();
+      startGame();
+    });
+    el.appendChild(restartBtn);
+    el.classList.add("is-visible");
+    return;
+  }
+
+  el.classList.add("is-visible");
+
+  turnFeedbackHideTimer = setTimeout(function () {
+    el.classList.remove("is-visible");
+    el.classList.add("is-hiding");
+    turnFeedbackRemoveTimer = setTimeout(function () {
+      el.setAttribute("hidden", "");
+      el.classList.remove("is-hiding");
+      el.innerHTML = "";
+      turnFeedbackRemoveTimer = null;
+    }, 350);
+    turnFeedbackHideTimer = null;
+  }, 3000);
+}
+
+function hideMapPopup() {
+  document.getElementById("mapPopup").setAttribute("hidden", "");
+  mapPopupKind = null;
+  mapPopupAnchor = null;
+  document.getElementById("mapPopupActions").setAttribute("hidden", "");
+  document.getElementById("mapPopupActions").innerHTML = "";
+  hideMapInfoHint();
+}
+
+function fillMapPopup(title, rows) {
+  document.getElementById("mapPopupTitle").textContent = title;
+  const container = document.getElementById("mapPopupRows");
+  container.innerHTML = "";
+  for (let i = 0; i < rows.length; i++) {
+    const row = document.createElement("p");
+    row.className = "map-popup-row";
+    row.innerHTML =
+      '<span class="map-popup-label">' + rows[i].label + '</span>' +
+      '<span class="map-popup-value">' + rows[i].value + "</span>";
+    container.appendChild(row);
   }
 }
 
-function updateMapArt() {
-  const riverLevel = waterArtLevel(water);
-  const treeLevel = waterArtLevel(water);
-  document.getElementById("riverGraphic").src = "assets/river-state-" + riverLevel + ".svg";
-  const treeSrc = "assets/tree-state-" + treeLevel + ".svg";
-  const trees = document.querySelectorAll("#treeLayer img");
-  for (let i = 0; i < trees.length; i++) {
-    trees[i].src = treeSrc;
+function positionMapPopup(anchorEl, clickEvent) {
+  const popup = document.getElementById("mapPopup");
+  const scene = document.querySelector(".game-scene");
+  const sceneBox = scene.getBoundingClientRect();
+  const anchor = anchorEl.getBoundingClientRect();
+  showMapPopup();
+
+  let left;
+  let top;
+  if (clickEvent) {
+    left = clickEvent.clientX - sceneBox.left + 8;
+    top = clickEvent.clientY - sceneBox.top;
+  } else {
+    left = anchor.right - sceneBox.left + 8;
+    top = anchor.top - sceneBox.top;
   }
+
+  if (top < 8) {
+    top = anchor.bottom - sceneBox.top + 8;
+  }
+  left = Math.max(8, left);
+  top = Math.max(8, top);
+
+  popup.style.left = left + "px";
+  popup.style.top = top + "px";
+
+  const maxLeft = sceneBox.width - popup.offsetWidth - 8;
+  const maxTop = sceneBox.height - popup.offsetHeight - 8;
+  if (left > maxLeft) {
+    left = Math.max(8, anchor.left - sceneBox.left - popup.offsetWidth - 8);
+    popup.style.left = left + "px";
+  }
+  if (top > maxTop) {
+    popup.style.top = Math.max(8, maxTop) + "px";
+  }
+}
+
+function mapPopupContent(kind) {
+  const w = water;
+  if (kind === "tree") {
+    return {
+      title: "Forest",
+      rows: [
+        { label: "Environmental health", value: environmentalHealthLabel(w) },
+        { label: "Biodiversity", value: biodiversityLabel(w) }
+      ]
+    };
+  }
+  if (kind === "river") {
+    return {
+      title: "River",
+      rows: [{ label: "Valley water supply", value: String(w) }]
+    };
+  }
+  if (kind === "house") {
+    return {
+      title: "Community",
+      rows: [{ label: "Approval", value: approval + "%" }]
+    };
+  }
+  if (kind === "datacenter") {
+    return {
+      title: "Data center",
+      rows: [
+        { label: "Facility level", value: String(level) + " / 5" },
+        { label: "Your balance", value: "$" + money }
+      ]
+    };
+  }
+  return { title: "", rows: [] };
+}
+
+function fillMapPopupActions(kind) {
+  const box = document.getElementById("mapPopupActions");
+  box.innerHTML = "";
+
+  if (kind === "datacenter") {
+    const expandBtn = document.createElement("button");
+    expandBtn.type = "button";
+    expandBtn.id = "expand";
+    expandBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      takeAction("expand");
+    });
+
+    const coolingBtn = document.createElement("button");
+    coolingBtn.type = "button";
+    coolingBtn.id = "cooling";
+    coolingBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      takeAction("cooling");
+    });
+
+    box.appendChild(expandBtn);
+    box.appendChild(coolingBtn);
+    box.removeAttribute("hidden");
+    return;
+  }
+
+  if (kind === "house") {
+    const communityBtn = document.createElement("button");
+    communityBtn.type = "button";
+    communityBtn.id = "community";
+    communityBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      takeAction("community");
+    });
+    box.appendChild(communityBtn);
+    box.removeAttribute("hidden");
+    return;
+  }
+
+  box.setAttribute("hidden", "");
+}
+
+function refreshOpenMapPopup() {
+  if (mapPopupKind === null) return;
+  const popup = document.getElementById("mapPopup");
+  if (popup.hasAttribute("hidden")) return;
+
+  const content = mapPopupContent(mapPopupKind);
+  fillMapPopup(content.title, content.rows);
+  fillMapPopupActions(mapPopupKind);
+  refreshButtonStates();
+}
+
+function openMapPopup(kind, anchorEl, clickEvent) {
+  mapPopupKind = kind;
+  mapPopupAnchor = anchorEl;
+  hideMapInfoHint();
+
+  const content = mapPopupContent(kind);
+  fillMapPopup(content.title, content.rows);
+  fillMapPopupActions(kind);
+  positionMapPopup(anchorEl, clickEvent);
+  refreshButtonStates();
+}
+
+function findMapHit(clientX, clientY) {
+  const stack = document.elementsFromPoint(clientX, clientY);
+  for (let i = 0; i < stack.length; i++) {
+    const el = stack[i];
+    if (!el.closest(".game-scene")) {
+      continue;
+    }
+    if (el.closest(".map-popup") || el.closest(".hud-block") || el.closest(".hud-end-turn-wrap")) {
+      continue;
+    }
+
+    const tree = el.closest(".map-tree");
+    if (tree) {
+      return { kind: "tree", anchor: tree };
+    }
+
+    const house = el.closest(".map-house");
+    if (house) {
+      return { kind: "house", anchor: house };
+    }
+
+    if (el.closest("#riverWrap")) {
+      return { kind: "river", anchor: document.getElementById("riverWrap") };
+    }
+
+    const dcPart = el.closest(
+      ".dc-platform, .dc-row, .dc-unit, .dc-cap, .dc-body"
+    );
+    if (dcPart && dcPart.closest("#dataCenter")) {
+      const anchor =
+        document.querySelector(".dc-row") ||
+        document.querySelector(".dc-platform");
+      return { kind: "datacenter", anchor: anchor };
+    }
+  }
+  return null;
+}
+
+function handleGameSceneClick(e) {
+  if (e.target.closest(".hud-block") || e.target.closest(".hud-end-turn-wrap")) {
+    return;
+  }
+  if (e.target.closest(".map-popup")) {
+    return;
+  }
+
+  const hit = findMapHit(e.clientX, e.clientY);
+  if (hit) {
+    openMapPopup(hit.kind, hit.anchor, e);
+    return;
+  }
+
+  hideMapPopup();
+}
+
+function hideMapInfoHint() {
+  document.getElementById("mapInfoHint").setAttribute("hidden", "");
+}
+
+function positionMapInfoHint(clientX, clientY) {
+  const hint = document.getElementById("mapInfoHint");
+  const scene = document.querySelector(".game-scene");
+  const sceneBox = scene.getBoundingClientRect();
+
+  let left = clientX - sceneBox.left + 12;
+  let top = clientY - sceneBox.top + 12;
+
+  const maxLeft = sceneBox.width - hint.offsetWidth - 8;
+  const maxTop = sceneBox.height - hint.offsetHeight - 8;
+  left = Math.max(8, Math.min(left, maxLeft));
+  top = Math.max(8, Math.min(top, maxTop));
+
+  hint.style.left = left + "px";
+  hint.style.top = top + "px";
+}
+
+function handleGameSceneHover(e) {
+  const popup = document.getElementById("mapPopup");
+  if (!popup.hasAttribute("hidden")) {
+    hideMapInfoHint();
+    return;
+  }
+  if (e.target.closest(".hud-block") || e.target.closest(".hud-end-turn-wrap")) {
+    hideMapInfoHint();
+    return;
+  }
+
+  const hit = findMapHit(e.clientX, e.clientY);
+  if (!hit) {
+    hideMapInfoHint();
+    return;
+  }
+
+  const hint = document.getElementById("mapInfoHint");
+  hint.removeAttribute("hidden");
+  positionMapInfoHint(e.clientX, e.clientY);
+}
+
+function initMapInteraction() {
+  const scene = document.querySelector(".game-scene");
+  if (!scene || scene.dataset.clicksReady === "1") {
+    return;
+  }
+  scene.dataset.clicksReady = "1";
+  scene.addEventListener("click", handleGameSceneClick);
+  scene.addEventListener("mousemove", handleGameSceneHover);
+  scene.addEventListener("mouseleave", hideMapInfoHint);
+
+  const riverWrap = document.getElementById("riverWrap");
+  riverWrap.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openMapPopup("river", riverWrap, null);
+    }
+  });
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function mixHex(hexA, hexB, t) {
+  const p = function (h) {
+    return parseInt(h, 16);
+  };
+  const a = hexA.replace("#", "");
+  const b = hexB.replace("#", "");
+  const r = Math.round(lerp(p(a.slice(0, 2)), p(b.slice(0, 2)), t));
+  const g = Math.round(lerp(p(a.slice(2, 4)), p(b.slice(2, 4)), t));
+  const bl = Math.round(lerp(p(a.slice(4, 6)), p(b.slice(4, 6)), t));
+  return (
+    "#" +
+    r.toString(16).padStart(2, "0") +
+    g.toString(16).padStart(2, "0") +
+    bl.toString(16).padStart(2, "0")
+  );
+}
+
+function riverLookAtWater(w) {
+  const amount = Math.max(0, Math.min(100, w));
+  if (amount >= RIVER_BREAKPOINTS[0].water) {
+    return { scale: RIVER_BREAKPOINTS[0].scale, opacity: RIVER_BREAKPOINTS[0].opacity };
+  }
+  for (let i = 0; i < RIVER_BREAKPOINTS.length - 1; i++) {
+    const hi = RIVER_BREAKPOINTS[i];
+    const lo = RIVER_BREAKPOINTS[i + 1];
+    if (amount >= lo.water) {
+      const t = (amount - lo.water) / (hi.water - lo.water);
+      return {
+        scale: lerp(lo.scale, hi.scale, t),
+        opacity: lerp(lo.opacity, hi.opacity, t)
+      };
+    }
+  }
+  return {
+    scale: RIVER_BREAKPOINTS[RIVER_BREAKPOINTS.length - 1].scale,
+    opacity: RIVER_BREAKPOINTS[RIVER_BREAKPOINTS.length - 1].opacity
+  };
+}
+
+function treeLookAtWater(w) {
+  const amount = Math.max(0, Math.min(100, w));
+  if (amount >= 80) {
+    return { leaf: "#808d65", trunk: "#6d5f3e", leafOpacity: 1 };
+  }
+  if (amount >= 60) {
+    const t = (amount - 60) / 20;
+    return {
+      leaf: mixHex("#a8996b", "#808d65", t),
+      trunk: mixHex("#796f4a", "#6d5f3e", t),
+      leafOpacity: 1
+    };
+  }
+  if (amount >= 40) {
+    const t = (amount - 40) / 20;
+    return {
+      leaf: mixHex("#b59372", "#a8996b", t),
+      trunk: mixHex("#746f41", "#796f4a", t),
+      leafOpacity: 1
+    };
+  }
+  const leafOpacity = amount / 40;
+  const t = amount / 40;
+  return {
+    leaf: mixHex("#b59372", "#b59372", t),
+    trunk: mixHex("#b8a078", "#746f41", t),
+    leafOpacity: leafOpacity
+  };
+}
+
+function applyRiverLook(look) {
+  const river = document.getElementById("gameRiver");
+  river.className = "game-river";
+  river.style.transform = "rotate(-9deg) scale(" + look.scale + ")";
+  river.style.opacity = look.opacity;
+}
+
+function applyTreeLook(look) {
+  const trees = document.querySelectorAll("#treeLayer .map-tree");
+  for (let i = 0; i < trees.length; i++) {
+    const leaves = trees[i].querySelector(".tree-leaves");
+    const trunk = trees[i].querySelector(".tree-trunk");
+    leaves.style.backgroundColor = look.leaf;
+    trunk.style.backgroundColor = look.trunk;
+    leaves.style.opacity = look.leafOpacity;
+    if (look.leafOpacity < 0.05) {
+      leaves.style.display = "none";
+      trunk.style.width = "36%";
+      trunk.style.height = "72%";
+      trunk.style.marginTop = "28%";
+    } else {
+      leaves.style.display = "";
+      trunk.style.width = "";
+      trunk.style.height = "";
+      trunk.style.marginTop = "";
+    }
+  }
+}
+
+function applyDataCenterLevel(visualLevel) {
+  const units = document.querySelectorAll("#dataCenter .dc-unit[data-level]");
+  const wings = document.querySelectorAll("#dataCenter .dc-wing[data-level]");
+  for (let i = 0; i < units.length; i++) {
+    const need = parseInt(units[i].getAttribute("data-level"), 10);
+    if (visualLevel < need - 0.01) {
+      units[i].hidden = true;
+      units[i].style.transform = "";
+    } else if (visualLevel < need) {
+      units[i].hidden = false;
+      const grow = visualLevel - (need - 1);
+      units[i].style.transform = "scaleY(" + grow + ")";
+    } else {
+      units[i].hidden = false;
+      units[i].style.transform = "scaleY(1)";
+    }
+  }
+  for (let j = 0; j < wings.length; j++) {
+    const need = parseInt(wings[j].getAttribute("data-level"), 10);
+    const grow = visualLevel - (need - 1);
+    if (visualLevel < need - 0.01) {
+      wings[j].hidden = true;
+      wings[j].style.transform = "";
+    } else if (visualLevel < need) {
+      wings[j].hidden = false;
+      wings[j].style.transform = "scaleY(" + Math.min(1, grow) + ")";
+    } else {
+      wings[j].hidden = false;
+      wings[j].style.transform = "scaleY(1)";
+    }
+  }
+}
+
+function applySceneFromWaterAndLevel(w, lvl) {
+  applyRiverLook(riverLookAtWater(w));
+  applyTreeLook(treeLookAtWater(w));
+  applyDataCenterLevel(lvl);
+}
+
+function snapMapToShownState() {
+  shownWater = water;
+  shownLevel = level;
+  applySceneFromWaterAndLevel(shownWater, shownLevel);
+}
+
+function clearMapInlineStyles() {
+  const river = document.getElementById("gameRiver");
+  river.style.transform = "";
+  river.style.opacity = "";
+  const trees = document.querySelectorAll("#treeLayer .map-tree");
+  for (let i = 0; i < trees.length; i++) {
+    const leaves = trees[i].querySelector(".tree-leaves");
+    const trunk = trees[i].querySelector(".tree-trunk");
+    leaves.style.backgroundColor = "";
+    leaves.style.opacity = "";
+    leaves.style.display = "";
+    trunk.style.backgroundColor = "";
+    trunk.style.width = "";
+    trunk.style.height = "";
+    trunk.style.marginTop = "";
+  }
+  const parts = document.querySelectorAll(
+    "#dataCenter .dc-unit, #dataCenter .dc-wing"
+  );
+  for (let j = 0; j < parts.length; j++) {
+    parts[j].style.transform = "";
+  }
+}
+
+function playTurnAnimation(whenDone) {
+  const fromWater = shownWater;
+  const fromLevel = shownLevel;
+  const toWater = water;
+  const toLevel = level;
+
+  if (fromWater === toWater && fromLevel === toLevel) {
+    if (whenDone) whenDone();
+    return;
+  }
+
+  const start = performance.now();
+  sceneAnimating = true;
+  setButtonsDisabled(true);
+
+  function frame(now) {
+    const t = Math.min(1, (now - start) / TURN_ANIMATION_MS);
+    const eased = t * t * (3 - 2 * t);
+    const currentWater = lerp(fromWater, toWater, eased);
+    const currentLevel = lerp(fromLevel, toLevel, eased);
+
+    applyRiverLook(riverLookAtWater(currentWater));
+    applyTreeLook(treeLookAtWater(currentWater));
+    applyDataCenterLevel(currentLevel);
+
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      shownWater = toWater;
+      shownLevel = toLevel;
+      clearMapInlineStyles();
+      applySceneFromWaterAndLevel(shownWater, shownLevel);
+      sceneAnimating = false;
+      setButtonsDisabled(false);
+      if (whenDone) whenDone();
+    }
+  }
+
+  requestAnimationFrame(frame);
 }
 
 function startGame() {
@@ -292,15 +1579,23 @@ function startGame() {
   cooling = false;
   actionUsed = false;
   gameOver = false;
+  sceneAnimating = false;
+  shownWater = 100;
+  shownLevel = 1;
+  hideMapPopup();
+  hideTurnFeedback();
   document.body.classList.remove("title-visible");
   document.getElementById("titleScreen").hidden = true;
   document.getElementById("gameScreen").hidden = false;
-  setupTrees();
-  updateScreen("Choose an action or end the turn to earn money.");
+  setupMapDecor();
+  setupPeople();
+  clearMapInlineStyles();
+  snapMapToShownState();
+  updateScreen("", true);
 }
 
 function takeAction(action) {
-  if (gameOver || actionUsed) return;
+  if (gameOver || actionUsed || sceneAnimating) return;
 
   if (action === "expand" && level < 5 && money >= level * 60) {
     money -= level * 60;
@@ -317,11 +1612,12 @@ function takeAction(action) {
   }
 
   actionUsed = true;
-  updateScreen("Action complete. Click End turn.");
+  updateScreen("Action complete. Click End turn.", true);
+  refreshOpenMapPopup();
 }
 
 function endTurn() {
-  if (gameOver) return;
+  if (gameOver || sceneAnimating) return;
 
   const income = Math.round(level * 45 * approval / 100) - 15;
   money += income;
@@ -348,79 +1644,63 @@ function endTurn() {
     actionUsed = false;
   }
 
-  updateScreen(message);
+  showTurnFeedback(message, gameOver);
+  updateScreen("", false);
+  playTurnAnimation(function () {
+    updateScreen("", true);
+  });
 }
 
-function updateScreen(message) {
+function setButtonsDisabled(disabled) {
+  const expand = document.getElementById("expand");
+  const community = document.getElementById("community");
+  const coolingBtn = document.getElementById("cooling");
+  if (expand) expand.disabled = disabled;
+  if (community) community.disabled = disabled;
+  if (coolingBtn) coolingBtn.disabled = disabled;
+  document.getElementById("endTurn").disabled = disabled;
+}
+
+function refreshButtonStates() {
+  const expand = document.getElementById("expand");
+  if (expand) {
+    expand.textContent =
+      level === 5 ? "Maximum level" : "Expand ($" + level * 60 + ")";
+    expand.disabled =
+      gameOver || actionUsed || sceneAnimating || level === 5 || money < level * 60;
+  }
+
+  const community = document.getElementById("community");
+  if (community) {
+    community.textContent = "Help community ($30)";
+    community.disabled =
+      gameOver || actionUsed || sceneAnimating || money < 30;
+  }
+
+  const coolingBtn = document.getElementById("cooling");
+  if (coolingBtn) {
+    coolingBtn.textContent =
+      cooling ? "Cooling installed" : "Better cooling ($50)";
+    coolingBtn.disabled =
+      gameOver || actionUsed || sceneAnimating || cooling || money < 50;
+  }
+
+  document.getElementById("endTurn").disabled = gameOver || sceneAnimating;
+}
+
+function updateScreen(message, refreshButtonStatesFlag) {
   document.getElementById("turnInfo").textContent = "Turn " + turn + "/12";
-  document.getElementById("levelInfo").textContent = "Level " + level + "/5";
-  document.getElementById("moneyStat").textContent = "Money: $" + money;
-  document.getElementById("waterStat").textContent = "Water: " + water;
-  document.getElementById("approvalStat").textContent = "Approval: " + approval;
   document.getElementById("message").textContent = message;
+  updatePeopleMoods(approval);
 
-  document.getElementById("expand").textContent =
-    level === 5 ? "Maximum level" : "Expand ($" + level * 60 + ")";
-  document.getElementById("expand").disabled =
-    gameOver || actionUsed || level === 5 || money < level * 60;
-  document.getElementById("community").disabled = gameOver || actionUsed || money < 30;
-  document.getElementById("cooling").disabled = gameOver || actionUsed || cooling || money < 50;
-  document.getElementById("cooling").textContent =
-    cooling ? "Cooling installed" : "Better cooling ($50)";
-  document.getElementById("endTurn").disabled = gameOver;
-
-  updateMapArt();
-  drawDataCenter();
+  if (!refreshButtonStatesFlag) return;
+  refreshButtonStates();
 }
 
-// Draws how many data-center sections player has unlocked.
-function drawDataCenter() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+document.addEventListener("DOMContentLoaded", function () {
+  initMapInteraction();
+});
 
-  ctx.fillStyle = "#bde773";
-  ctx.fillRect(498, 308, 290, 160);
-
-  if (level >= 1) {
-    ctx.fillStyle = "#565045";
-    ctx.fillRect(510, 314, 45, 8);
-    ctx.fillStyle = "#8c867c";
-    ctx.fillRect(510, 322, 45, 133);
-    ctx.fillStyle = "#777267";
-    ctx.fillRect(510, 322, 3, 133);
-    ctx.fillRect(552, 322, 3, 133);
-  }
-  if (level >= 2) {
-    ctx.fillStyle = "#565045";
-    ctx.fillRect(567, 314, 45, 8);
-    ctx.fillStyle = "#8c867c";
-    ctx.fillRect(567, 322, 45, 133);
-    ctx.fillStyle = "#777267";
-    ctx.fillRect(567, 322, 3, 133);
-    ctx.fillRect(609, 322, 3, 133);
-  }
-  if (level >= 3) {
-    ctx.fillStyle = "#565045";
-    ctx.fillRect(624, 314, 45, 8);
-    ctx.fillStyle = "#8c867c";
-    ctx.fillRect(624, 322, 45, 133);
-    ctx.fillStyle = "#777267";
-    ctx.fillRect(624, 322, 3, 133);
-    ctx.fillRect(666, 322, 3, 133);
-  }
-
-  if (level >= 4) {
-    ctx.fillStyle = "#565045";
-    ctx.fillRect(674, 378, 95, 8);
-    ctx.fillStyle = "#8c867c";
-    ctx.fillRect(674, 386, 100, 69);
-  }
-  if (level >= 5) {
-    ctx.fillStyle = "#565045";
-    ctx.fillRect(406, 378, 95, 8);
-    ctx.fillStyle = "#8c867c";
-    ctx.fillRect(406, 386, 100, 69);
-  }
-}
 </script>
 </body>
 </html>
