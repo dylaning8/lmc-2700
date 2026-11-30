@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ambivalence</title>
+  <style>
+:root {
+  --ink: #284b40;
+  --muted: #718175;
+  --paper: #faf8ef;
+  --line: #dfe4d7;
+  --pine: #355f4d;
+  --water: #4c929b;
+  --gold: #bc9146;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: radial-gradient(ellipse at 50% 0, #fffdf5, #eeeee5);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+button { font: inherit; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+[hidden] { display: none !important; }
+body.title-visible main { display: none; }
+
+/* A simple opening screen, using the same artwork as the game. */
+#titleScreen { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 48px; }
+.title-layout { width: min(1180px, 100%); display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: 60px; }
+.eyebrow { font-size: 10px; font-weight: 750; letter-spacing: 2.1px; text-transform: uppercase; color: var(--muted); }
+.title-copy h1 { font-family: Georgia, serif; font-size: clamp(58px, 7.4vw, 100px); font-weight: 400; letter-spacing: -5px; line-height: 1; margin: 22px 0; }
+.title-description { max-width: 390px; font-size: 17px; line-height: 1.8; color: #63766a; margin: 0 0 28px; }
+.title-start { display: inline-flex; align-items: center; gap: 35px; border: 0; border-radius: 12px; background: var(--pine); color: #fffdf4; padding: 17px 24px; font-weight: 650; cursor: pointer; box-shadow: 0 6px 0 #254836, 0 13px 24px #294c3520; }
+.title-start:hover { background: #426d59; }
+.title-start .arrow { font-size: 23px; line-height: 1; font-weight: 400; }
+.title-facts { margin-top: 26px; font-size: 12px; color: var(--muted); letter-spacing: 0.3px; }
+.title-facts span { color: #c3b48b; margin: 0 9px; }
+.title-diorama { position: relative; aspect-ratio: 1.08; border: 10px solid #fbf9ef; border-radius: 42px; overflow: hidden; background: #bde773; transform: rotate(-3deg); box-shadow: 0 30px 70px #324d3522, 0 0 0 1px #d6decf; }
+.title-diorama img, .title-diorama svg { position: absolute; pointer-events: none; }
+.title-terrain { inset: 0; width: 100%; height: 100%; }
+.title-water { inset: 0; width: 100%; height: 100%; }
+.title-tree { width: 13%; height: 26%; object-fit: contain; z-index: 2; }
+.title-house { width: 18%; height: 25%; object-fit: contain; z-index: 2; }
+.title-campus { left: 7.8%; top: 49.3%; width: 21.9%; height: 37.3%; z-index: 1; }
+.title-stamp { position: absolute; left: 18px; right: auto; top: 18px; bottom: auto; padding: 15px 18px; border: 1px solid #ffffff80; border-radius: 12px; background: #faf8edea; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #3c5e4a; }
+.title-stamp strong { font-family: Georgia, serif; font-size: 18px; font-weight: 400; }
+.title-stamp span { display: none; font-size: 10px; letter-spacing: 1.3px; text-transform: uppercase; }
+
+/* Header, map and controls stay separate so every region remains clickable. */
+#gameScreen { max-width: 1470px; margin: 0 auto; padding: 22px 30px; display: grid; gap: 16px; }
+.game-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 76px; }
+.brand { display: flex; align-items: center; gap: 13px; }
+.brand-mark { width: 41px; height: 41px; flex: 0 0 auto; }
+.brand h1 { font-family: Georgia, serif; font-size: 31px; font-weight: 400; letter-spacing: -1.1px; margin: 0 0 8px; line-height: 1; }
+.game-meta { display: flex; align-items: center; gap: 9px; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; font-weight: 650; color: var(--muted); }
+.meta-divider { color: #b3bda9; }
+.stats { display: flex; align-items: stretch; gap: 9px; }
+.stat { display: flex; align-items: center; gap: 12px; min-width: 153px; padding: 13px 16px; background: #fbfaf3; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 3px 9px #294b3610; }
+.stat-icon { width: 29px; height: 29px; color: #b49352; flex: 0 0 auto; }
+.stat.water .stat-icon { color: var(--water); }
+.stat.approval .stat-icon { color: #63835b; }
+.stat-details { flex: 1; }
+.stat-label { display: block; font-size: 9px; text-transform: uppercase; font-weight: 750; letter-spacing: 1.2px; color: var(--muted); }
+.stat-value { font-size: 23px; line-height: 1.5; font-weight: 650; letter-spacing: -0.7px; font-variant-numeric: tabular-nums; }
+.stat-unit { font-size: 10px; color: #94a091; padding-left: 4px; }
+.stat-meter { display: block; width: 100%; height: 3px; border-radius: 4px; overflow: hidden; background: #e8ede3; }
+.stat-meter > span { display: block; height: 100%; width: 100%; background: var(--water); transition: width 180ms; }
+.approval .stat-meter > span { background: #79945e; }
+.money-note { color: #97a08f; font-size: 9px; line-height: 1; }
+.game-scene { position: relative; width: 100%; height: clamp(430px, calc(100vh - 252px), 760px); height: clamp(430px, calc(100svh - 252px), 760px); overflow: hidden; border-radius: 24px; background: #bde773; border: 1px solid #c7d5b7; box-shadow: 0 14px 34px #33523116, inset 0 0 0 6px #ffffff24; }
+.terrain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scene-caption { position: absolute; left: 25px; top: 24px; z-index: 2; color: #5e7957; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 2px; pointer-events: none; }
+.scene-caption span { color: #91a27b; margin-right: 8px; }
+.map-note { position: absolute; top: 22px; left: 24px; right: auto; z-index: 2; pointer-events: none; padding: 12px 16px; border: 1px solid #ffffff7a; border-radius: 10px; background: #f9f6e7d9; max-width: 240px; }
+.map-note strong { display: block; font-family: Georgia, serif; font-size: 23px; font-weight: 400; margin: 6px 0; }
+.map-note p { font-size: 11px; line-height: 1.5; margin: 5px 0 0; color: #71806c; }
+.game-scene.has-panel .map-note { visibility: hidden; }
+.river-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+#riverGraphic { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#riverObject { fill: none; stroke: #b9ffd5; stroke-linecap: round; stroke-linejoin: round; pointer-events: stroke; cursor: pointer; touch-action: manipulation; }
+#riverObject:hover, #riverObject:focus-visible { outline: none; }
+#riverObject[aria-disabled="true"] { cursor: default; }
+.river-label { position: absolute; left: 26%; top: 28.5%; z-index: 2; pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 7px; background: #f4faf0df; color: #36747a; font-size: 10px; box-shadow: 0 3px 10px #285c6a12; }
+.river-label strong { font-weight: 750; }
+.river-label span { color: #658e88; }
+.tree-layer, .community-art { position: absolute; inset: 0; pointer-events: none; }
+.forest-tree { position: absolute; width: 20%; height: 31%; object-fit: contain; pointer-events: none; }
+.community-house { position: absolute; width: 28%; height: 29%; object-fit: contain; pointer-events: none; }
+#landscape { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+#forestObject { left: 32.5%; top: 38.46154%; width: 62.34375%; height: 56.61058%; }
+#dataCenterObject { left: 7.8125%; top: 49.27885%; width: 21.875%; height: 37.25962%; }
+#communityObject { left: 72.65625%; top: 1.802885%; width: 25.15625%; height: 46.875%; }
+.map-object { position: absolute; z-index: 3; border: 2px solid transparent; border-radius: 32px; background: transparent; padding: 0; cursor: pointer; font: inherit; color: inherit; touch-action: manipulation; transition: background 150ms, border-color 150ms, box-shadow 150ms; }
+.map-object > span { pointer-events: none; }
+.map-object:hover:not(:disabled), .map-object:focus-visible { background: #f5f7d923; border-color: #537c4b80; outline: none; box-shadow: 0 0 0 5px #f8f5d633; }
+.map-object:focus-visible { border-color: #244f3f; box-shadow: 0 0 0 4px #fff9dfad; }
+.map-object:disabled { cursor: default; }
+.collection-label { position: absolute; left: 50%; top: 100%; width: 105%; transform: translate(-50%, 10px); display: flex; align-items: center; flex-direction: column; gap: 5px; pointer-events: none; }
+.collection-label strong { font-family: Georgia, serif; font-size: clamp(16px, 1.6vw, 23px); font-weight: 400; line-height: 1.1; white-space: nowrap; text-shadow: 0 1px 0 #f3f4df80; }
+.action-line { display: flex; align-items: center; gap: 7px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.9px; font-weight: 650; color: #64805d; }
+.price-tag { background: #fbf7e5e8; border: 1px solid #c3cfa9; border-radius: 5px; padding: 3px 6px; font-weight: 750; color: #365e47; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.map-object:disabled .action-line { color: #7d8c72; }
+.map-object:disabled .price-tag { background: #e0e6cd; color: #7e8d74; }
+.control-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; border: 1px solid var(--line); border-radius: 15px; background: #fcfaf1; padding: 16px 20px; box-shadow: 0 3px 12px #3e58300a; }
+.status-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.status-dot { width: 7px; height: 7px; flex: 0 0 auto; background: #81a66b; border-radius: 50%; }
+#message { margin: 0; font-size: 13px; line-height: 1.5; font-weight: 600; }
+#objectHint { margin: 0; padding-left: 15px; font-size: 11px; line-height: 1.5; color: #7b8876; }
+.control-actions { display: flex; align-items: center; gap: 14px; }
+.restart { border: none; background: transparent; color: #718273; font-size: 11px; cursor: pointer; padding: 12px 5px; }
+.restart:hover { color: var(--ink); }
+#endTurn { background: var(--pine); color: #fffdf0; border: 1px solid #284b3b; border-radius: 10px; padding: 13px 20px; font-size: 12px; font-weight: 650; cursor: pointer; box-shadow: 0 3px 0 #284838; white-space: nowrap; }
+#endTurn span { padding-left: 17px; font-size: 15px; font-weight: 400; }
+#endTurn:hover:not(:disabled) { background: #47745b; }
+#endTurn:disabled { background: #a0ac97; border-color: #a0ac97; box-shadow: none; cursor: default; }
+#gameScreen[data-outcome="won"] .status-dot { background: #49794c; box-shadow: 0 0 0 4px #dfead1; }
+#gameScreen[data-outcome="lost"] .status-dot { background: #b57b53; }
+#gameScreen[data-outcome="won"] #message { color: #2f7046; }
+#gameScreen[data-outcome="lost"] #message { color: #9b6545; }
+/* One nearby, nonmodal panel for the selected collection. */
+.object-panel {
+  position: fixed; z-index: 50; width: 205px; padding: 12px;
+  max-width: calc(100vw - 24px); max-height: calc(100vh - 24px);
+  max-height: calc(100svh - 24px); overflow-y: auto;
+  border: 1px solid #aab797; border-radius: 10px;
+  background: #fbf9ee; color: #314e3d;
+  box-shadow: 0 12px 32px #233e302b, 0 2px 5px #233e3014;
+}
+.object-panel:focus { outline: none; }
+.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.panel-heading h2 { font-family: Georgia, serif; font-size: 18px; font-weight: 400; line-height: 1.2; margin: 0; }
+.panel-close { display: grid; place-items: center; width: 26px; height: 26px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 5px; background: #e9eddc; color: #627658; font-size: 18px; cursor: pointer; }
+.panel-close:hover { background: #dae1c7; }
+.panel-details { font-size: 11px; line-height: 1.4; color: #738368; margin: 0 0 10px; }
+.panel-stat { margin: 9px 0; }
+.panel-stat-title { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 4px; font-size: 11px; line-height: 1.3; }
+.panel-stat-title strong { font-size: 11px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.panel-meter { height: 7px; overflow: hidden; border-radius: 5px; background: #e6ead9; border: 1px solid #d8dfc8; }
+.panel-meter > span { display: block; height: 100%; width: 0; border-radius: 4px; background: #847f75; transition: width 150ms; }
+.panel-meter[data-kind="water"] > span { background: #7bbd99; }
+.panel-meter[data-kind="approval"] > span { background: #7e955f; }
+.panel-meter[data-kind="pressure"] > span { background: #bc9670; }
+.panel-effect { margin: 9px 0; font-size: 11px; line-height: 1.4; color: #647a57; }
+.panel-reason { margin: 7px 0; padding: 6px 7px; border-radius: 5px; background: #eee9d7; color: #83714d; font-size: 11px; line-height: 1.4; }
+.panel-action { width: 100%; min-height: 33px; border: 1px solid #395b42; border-radius: 6px; background: #4f7150; color: #fffdf1; font-size: 12px; font-weight: 650; cursor: pointer; }
+.panel-action:hover:not(:disabled) { background: #3e6344; }
+.panel-action:disabled { border-color: #c8d0bc; background: #d8dfcb; color: #829276; cursor: default; }
+.map-object.is-selected { border-color: #486c4166; background: #f7f6d315; box-shadow: 0 0 0 4px #fbf5d126; }
+.river-focus { fill: none; stroke: #537d5e; stroke-linecap: round; stroke-linejoin: round; opacity: 0; pointer-events: none; }
+#riverInteraction:hover .river-focus, #riverInteraction:focus-within .river-focus, #riverInteraction.is-selected .river-focus { opacity: 0.7; }
+
+
+.organic-object { border: 0; border-radius: 0; }
+#forestObject { clip-path: polygon(1.7544% 45.2229%, 4.5113% 34.8195%, 10.7769% 30.3609%, 14.2857% 33.7580%, 16.9173% 25.9023%, 25.3133% 19.9575%, 32.3308% 23.5669%, 36.5915% 17.1975%, 39.0977% 5.9448%, 41.8546% 0.0000%, 47.2431% 0.4246%, 50.5013% 8.2803%, 51.1278% 16.7728%, 57.1429% 18.4713%, 59.7744% 23.3546%, 64.2857% 20.3822%, 70.9273% 24.2038%, 76.1905% 26.9639%, 79.8246% 30.7856%, 83.9599% 36.5180%, 89.2231% 38.0042%, 91.3534% 42.6752%, 95.8647% 43.9490%, 99.6241% 50.5308%, 100.0000% 57.9618%, 96.2406% 63.0573%, 90.2256% 60.7219%, 86.8421% 70.2760%, 79.9499% 68.1529%, 78.8221% 72.1868%, 80.4511% 85.7749%, 80.8271% 96.3907%, 74.3108% 98.5138%, 69.5489% 95.7537%, 65.0376% 97.2399%, 62.0301% 90.2335%, 58.1454% 87.2611%, 55.7644% 90.8705%, 51.2531% 86.6242%, 48.7469% 79.1932%, 48.6216% 70.0637%, 48.1203% 60.0849%, 44.8622% 58.8110%, 42.9825% 66.6667%, 42.2306% 76.0085%, 38.8471% 84.7134%, 35.4637% 90.2335%, 30.3258% 90.0212%, 27.1930% 84.2887%, 24.8120% 89.8089%, 19.9248% 87.6858%, 18.1704% 82.8025%, 15.2882% 86.4119%, 13.0326% 95.1168%, 8.7719% 99.5754%, 4.2607% 100.0000%, 1.6291% 94.4798%, 2.6316% 83.8641%, 0.5013% 75.3715%, 1.1278% 62.8450%, 0.0000% 53.7155%); }
+#communityObject { clip-path: polygon(0.0000% 10.0000%, 15.5280% 7.1795%, 18.0124% 0.0000%, 40.9938% 0.0000%, 40.9938% 11.7949%, 56.8323% 13.5897%, 63.0435% 14.6154%, 92.2360% 14.6154%, 92.5466% 33.8462%, 99.3789% 37.6923%, 100.0000% 60.5128%, 99.0683% 63.5897%, 100.0000% 74.1026%, 100.0000% 93.8462%, 77.6398% 95.6410%, 73.2919% 100.0000%, 46.8944% 100.0000%, 46.5839% 87.1795%, 36.9565% 75.6410%, 36.6460% 51.7949%, 40.3727% 45.6410%, 38.8199% 34.6154%, 31.0559% 35.3846%, 0.6211% 35.3846%); }
+.organic-object:hover:not(:disabled), .organic-object:focus-visible, .organic-object.is-selected {
+  border-color: transparent; box-shadow: none; outline: none; background: #f6f3ce1c;
+}
+.region-outline { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.region-outline polygon { fill: none; stroke: transparent; stroke-width: 4; vector-effect: non-scaling-stroke; }
+.organic-object:hover .region-outline polygon, .organic-object.is-selected .region-outline polygon { stroke: #4d744e70; }
+.organic-object:focus-visible .region-outline polygon { stroke: #244f3f; stroke-width: 6; }
+.map-caption { position: absolute; z-index: 4; transform: translateX(-50%); padding: 3px 5px; display: flex; align-items: center; flex-direction: column; gap: 5px; cursor: pointer; color: #37592f; }
+.map-caption strong { font-family: Georgia, serif; font-size: clamp(16px, 1.6vw, 23px); line-height: 1.1; font-weight: 400; white-space: nowrap; }
+.map-caption:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 850px) {
+  #gameScreen { padding: 16px; gap: 12px; }
+  .game-header { gap: 14px; }
+  .brand-mark { display: none; }
+  .brand h1 { font-size: 27px; }
+  .stat { min-width: 112px; padding: 11px; gap: 7px; }
+  .stat-icon { width: 21px; height: 21px; }
+  .stat-value { font-size: 20px; }
+  .title-layout { gap: 30px; }
+  #titleScreen { padding: 30px; }
+  .title-copy h1 { letter-spacing: -3px; }
+  .map-note { left: 20px; right: auto; top: 20px; padding: 12px 15px; }
+  .map-note strong { font-size: 20px; }
+}
+@media (max-width: 600px) {
+  .title-layout { grid-template-columns: 1fr; gap: 42px; }
+  .title-copy { text-align: center; }
+  .title-copy h1 { font-size: clamp(48px, 13.5vw, 64px); }
+  .title-description { margin-left: auto; margin-right: auto; font-size: 15px; }
+  .title-diorama { width: min(420px, 100%); justify-self: center; }
+  .title-stamp span { display: none; }
+  .title-stamp strong { font-size: 16px; }
+  #titleScreen { padding: 38px 22px; }
+  #gameScreen { padding: 12px; }
+  .game-header { flex-wrap: wrap; gap: 13px; }
+  .brand { width: 100%; justify-content: space-between; }
+  .brand > div { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 27px; margin-bottom: 0; }
+  .game-meta { font-size: 8px; gap: 5px; }
+  .stats { width: 100%; gap: 6px; }
+  .stat { min-width: 0; flex: 1; padding: 9px 10px; }
+  .stat-icon { display: none; }
+  .stat-value { font-size: 21px; }
+  .game-scene { height: 465px; border-radius: 17px; }
+  .scene-caption { left: 16px; top: 17px; font-size: 8px; }
+  .map-note { left: 13px; right: auto; top: 13px; padding: 10px 12px; max-width: 150px; }
+  .map-note .eyebrow { font-size: 8px; letter-spacing: 1.2px; }
+  .map-note strong { font-size: 17px; margin: 5px 0; }
+  .map-note p { font-size: 9px; }
+  .river-label { left: 18%; top: 28.5%; padding: 5px 7px; font-size: 8px; gap: 5px; }
+  .collection-label strong { font-size: 16px; }
+  .collection-label { transform: translate(-50%, 5px); }
+  .action-line { font-size: 8px; gap: 3px; letter-spacing: 0; }
+  .price-tag { padding: 3px 4px; }
+  .control-bar { grid-template-columns: 1fr; gap: 12px; padding: 13px 15px; }
+  .control-actions { justify-content: flex-end; }
+  #message { font-size: 12px; }
+  #objectHint { font-size: 10px; }
+  .map-object { border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+</style>
+</head>
+<body class="title-visible">
+<section id="titleScreen">
+  <div class="title-layout">
+    <div class="title-copy">
+      <div class="eyebrow">A game of growth &amp; balance</div>
+      <h1>Ambivalence</h1>
+      <p class="title-description">Grow your data center without draining the river or losing the people who call this valley home.</p>
+      <button type="button" class="title-start" onclick="startGame()">Enter the valley <span class="arrow" aria-hidden="true">&#8594;</span></button>
+      <p class="title-facts">12 turns <span>&middot;</span> 5 levels <span>&middot;</span> One valley</p>
+    </div>
+    <div class="title-diorama" aria-hidden="true">
+      <svg class="title-water" viewBox="0 0 1280 832" preserveAspectRatio="none"><path d="M-40,260 C100,240 180,280 300,265 S490,285 590,245 C660,218 725,265 780,200 C825,148 814,60 830,-40" fill="none" stroke="#b9ffd5" stroke-width="88" stroke-linecap="round"/></svg>
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 77.968750%; top: 3.245192%; width: 4.185412%; height: 7.096154%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 81.640625%; top: 7.451923%; width: 3.051863%; height: 5.174279%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 85.703125%; top: 9.975962%; width: 3.051863%; height: 5.174279%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 73.593750%; top: 6.971154%; width: 5.842138%; height: 9.905048%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 77.734375%; top: 10.697115%; width: 4.011020%; height: 6.800481%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 88.515625%; top: 10.336538%; width: 6.365315%; height: 10.792067%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 82.734375%; top: 18.028846%; width: 4.098216%; height: 6.948317%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 87.187500%; top: 19.591346%; width: 3.487844%; height: 5.913462%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 91.953125%; top: 20.432692%; width: 4.795785%; height: 8.131010%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 88.828125%; top: 22.956731%; width: 3.662236%; height: 6.209135%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 86.406250%; top: 25.961538%; width: 3.662236%; height: 6.209135%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 93.828125%; top: 28.245192%; width: 3.575040%; height: 6.061298%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 83.046875%; top: 26.923077%; width: 5.231766%; height: 8.870192%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 88.828125%; top: 30.769231%; width: 5.754942%; height: 9.757212%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 83.593750%; top: 35.937500%; width: 3.662236%; height: 6.209135%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 92.578125%; top: 36.899038%; width: 4.272609%; height: 7.243990%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 89.218750%; top: 40.384615%; width: 3.487844%; height: 5.913462%;">
+      <img class="title-house" src="assets/group5.svg" alt="" style="left: 85.546875%; top: 38.461538%; width: 4.882981%; height: 8.278846%;">
+<svg class="title-campus" viewBox="490 304 300 170" aria-hidden="true">
+        <rect x="506" y="321" width="168" height="134" fill="#847F75"/>
+        <rect x="510" y="314" width="45" height="8" fill="#565045"/>
+        <rect x="567" y="314" width="45" height="8" fill="#565045"/>
+        <rect x="624" y="314" width="45" height="8" fill="#565045"/>
+        <rect x="674" y="378" width="95" height="8" fill="#565045"/>
+        <rect x="674" y="386" width="100" height="69" fill="#847F75"/>
+        <rect x="510" y="322" width="3" height="133" fill="#777267"/>
+        <rect x="552" y="322" width="3" height="133" fill="#777267"/>
+        <rect x="567" y="322" width="3" height="133" fill="#777267"/>
+        <rect x="609" y="322" width="3" height="133" fill="#777267"/>
+        <rect x="624" y="322" width="3" height="133" fill="#777267"/>
+        <rect x="666" y="322" width="3" height="133" fill="#777267"/>
+      </svg>
+      <div class="title-stamp"><strong>Your valley. Your choices.</strong><span>Ambivalence</span></div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <section id="gameScreen" hidden>
+    <header class="game-header">
+      <div class="brand"><svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="14" fill="#e1e9d8"/><path d="M24 37V22M24 28C12 28 12 16 12 16S24 16 24 28ZM24 23C24 10 36 10 36 10S36 23 24 23Z" stroke="#4d7556" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><h1>Ambivalence</h1><div class="game-meta"><span id="turnInfo">Turn 1 / 12</span><span class="meta-divider">/</span><span id="levelInfo">Level 1 / 5</span></div></div>
+      </div>
+      <div class="stats" aria-label="Your resources">
+        <div class="stat money">
+          <svg class="stat-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="1.7"/><path d="M20 10H14C10 10 10 16 15 16H17C22 16 22 22 17 22H11M16 7V25" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <div class="stat-details"><span class="stat-label">Budget</span><strong id="moneyStat" class="stat-value">$200</strong><div class="money-note">Available to invest</div></div>
+        </div>
+        <div class="stat water">
+          <svg class="stat-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3C16 3 6 15 6 20A10 10 0 0026 20C26 15 16 3 16 3Z" stroke="currentColor" stroke-width="1.7"/><path d="M10 20C10 23 12 25 15 25" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <div class="stat-details"><span class="stat-label">Water</span><strong id="waterStat" class="stat-value">100</strong><span class="stat-unit">/ 100</span><span class="stat-meter" aria-hidden="true"><span id="waterFill"></span></span></div>
+        </div>
+        <div class="stat approval">
+          <svg class="stat-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="13" cy="11" r="5" stroke="currentColor" stroke-width="1.7"/><path d="M4 27V24C4 16 22 16 22 24V27M22 6C28 6 28 16 22 16M25 20C29 20 30 23 30 27" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <div class="stat-details"><span class="stat-label">Approval</span><strong id="approvalStat" class="stat-value">80</strong><span class="stat-unit">/ 100</span><span class="stat-meter" aria-hidden="true"><span id="approvalFill" style="width: 80%;"></span></span></div>
+        </div>
+      </div>
+    </header>
+    <div class="game-scene" id="mapScene">
+      <div class="map-note"><div class="eyebrow">The objective</div><p>Level 5 by turn 12.<br>Keep 30+ approval and 20+ water.</p></div>
+      <div class="river-layer">
+        <!-- This is the river artwork itself, so only the visible water is clickable. -->
+        <svg id="riverGraphic" viewBox="0 0 1280 832" preserveAspectRatio="none">
+          <g id="riverInteraction">
+            <path id="riverOutline" class="river-focus" d="M-40,260 C100,240 180,280 300,265 S490,285 590,245 C660,218 725,265 780,200 C825,148 814,60 830,-40" stroke-width="96" aria-hidden="true"/>
+            <path id="riverObject" data-action="cooling" data-name="River" role="button" tabindex="0" aria-label="River: view information and actions" d="M-40,260 C100,240 180,280 300,265 S490,285 590,245 C660,218 725,265 780,200 C825,148 814,60 830,-40" stroke-width="88"><title>River: view information and actions</title></path>
+          </g>
+        </svg>
+      </div>
+      <div class="river-label" data-map-label="riverObject" aria-hidden="true" onclick="openObjectPanel(document.getElementById('riverObject'))"><strong>River</strong><span id="riverStatus">View details</span></div>
+      <!-- Each collection is one button. Its artwork is decorative, so clicks anywhere
+           inside the collection perform one shared action. -->
+      <button type="button" id="forestObject" class="map-object organic-object" data-action="restore" data-name="Forest">
+        <svg class="region-outline" viewBox="0 0 798 471" preserveAspectRatio="none" aria-hidden="true"><polygon points="14,213 36,164 86,143 114,159 135,122 202,94 258,111 292,81 312,28 334,0 377,2 403,39 408,79 456,87 477,110 513,96 566,114 608,127 637,145 670,172 712,179 729,201 765,207 795,238 798,273 768,297 720,286 693,331 638,321 629,340 642,404 645,454 593,464 555,451 519,458 495,425 464,411 445,428 409,408 389,373 388,330 384,283 358,277 343,314 337,358 310,399 283,425 242,424 217,397 198,423 159,413 145,390 122,407 104,448 70,469 34,471 13,445 21,395 4,355 9,296 0,253"/></svg>
+        <span id="treeLayer" class="tree-layer" aria-hidden="true"></span>
+      </button>
+      <button type="button" id="dataCenterObject" class="map-object collection-object" data-action="expand" data-name="Data center">
+        <canvas id="landscape" width="400" height="280" aria-hidden="true"></canvas>
+      </button>
+      <button type="button" id="communityObject" class="map-object organic-object" data-action="community" data-name="Homes">
+        <svg class="region-outline" viewBox="0 0 322 390" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,39 50,28 58,0 132,0 132,46 183,53 203,57 297,57 298,132 320,147 322,236 319,248 322,289 322,366 250,373 236,390 151,390 150,340 119,295 118,202 130,178 125,135 100,138 2,138"/></svg>
+        <span class="community-art" aria-hidden="true">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 21.118012%; top: 3.076923%; width: 16.637665%; height: 15.138462%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 35.714286%; top: 12.051282%; width: 12.131630%; height: 11.038462%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 51.863354%; top: 17.435897%; width: 12.131630%; height: 11.038462%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 3.726708%; top: 11.025641%; width: 23.223407%; height: 21.130769%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 20.186335%; top: 18.974359%; width: 15.944429%; height: 14.507692%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 63.043478%; top: 18.205128%; width: 25.303115%; height: 23.023077%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 40.062112%; top: 34.615385%; width: 16.291047%; height: 14.823077%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 57.763975%; top: 37.948718%; width: 13.864720%; height: 12.615385%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 76.708075%; top: 39.743590%; width: 19.063991%; height: 17.346154%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 64.285714%; top: 45.128205%; width: 14.557957%; height: 13.246154%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 54.658385%; top: 51.538462%; width: 14.557957%; height: 13.246154%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 84.161491%; top: 56.410256%; width: 14.211339%; height: 12.930769%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 41.304348%; top: 53.589744%; width: 20.797081%; height: 18.923077%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 64.285714%; top: 61.794872%; width: 22.876789%; height: 20.815385%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 43.478261%; top: 72.820513%; width: 14.557957%; height: 13.246154%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 79.192547%; top: 74.871795%; width: 16.984283%; height: 15.453846%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 65.838509%; top: 82.307692%; width: 13.864720%; height: 12.615385%;">
+          <img class="community-house" src="assets/group5.svg" alt="" style="left: 51.242236%; top: 78.205128%; width: 19.410609%; height: 17.661538%;">
+        </span>
+      </button>
+      <span class="map-caption" data-map-label="forestObject" aria-hidden="true" style="left: 61.32812%; top: 88.22115%;" onclick="openObjectPanel(document.getElementById('forestObject'))"><strong>Forest</strong><span class="action-line">View details</span></span>
+      <span class="map-caption" data-map-label="communityObject" aria-hidden="true" style="left: 85.9375%; top: 49.51923%;" onclick="openObjectPanel(document.getElementById('communityObject'))"><strong>Homes</strong><span class="action-line">View details</span></span>
+      <span class="map-caption" data-map-label="dataCenterObject" aria-hidden="true" style="left: 18.75%; top: 87.98077%;" onclick="openObjectPanel(document.getElementById('dataCenterObject'))"><strong>Data center</strong><span class="action-line">View details</span></span>
+    </div>
+    <footer class="control-bar">
+      <div class="status-copy">
+        <div class="status-top"><span class="status-dot" aria-hidden="true"></span><p id="message" role="status"></p></div>
+        <p id="objectHint">Click a collection to choose an action.</p>
+      </div>
+      <div class="control-actions">
+        <button type="button" class="restart" onclick="startGame()">Restart</button>
+        <button type="button" id="endTurn" onclick="endTurn()">End turn <span aria-hidden="true">&#8594;</span></button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- This panel is outside the map and collection buttons, so it is never clipped. -->
+  <aside id="objectPanel" class="object-panel" role="dialog" aria-modal="false" aria-labelledby="panelTitle" aria-describedby="panelDetails panelEffect panelReason" tabindex="-1" hidden>
+    <header class="panel-heading"><h2 id="panelTitle">Data center</h2><button type="button" class="panel-close" onclick="closeObjectPanel(true)" aria-label="Close information panel">&times;</button></header>
+    <p id="panelDetails" class="panel-details"></p>
+    <div class="panel-stat">
+      <div class="panel-stat-title"><span id="panelLabel1">Level</span><strong id="panelValue1">1 / 5</strong></div>
+      <div id="panelMeter1" class="panel-meter" role="progressbar" aria-labelledby="panelLabel1" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1"><span id="panelBar1"></span></div>
+    </div>
+    <div class="panel-stat">
+      <div class="panel-stat-title"><span id="panelLabel2">Typical water use</span><strong id="panelValue2">6 / 34</strong></div>
+      <div id="panelMeter2" class="panel-meter" role="progressbar" aria-labelledby="panelLabel2" aria-valuemin="0" aria-valuemax="34" aria-valuenow="6"><span id="panelBar2"></span></div>
+    </div>
+    <p id="panelEffect" class="panel-effect"></p>
+    <p id="panelReason" class="panel-reason" hidden></p>
+    <button type="button" id="panelAction" class="panel-action" onclick="applyPanelAction()">Upgrade</button>
+  </aside>
+</main>
+
+<script>
+
+// Game state
+let money, water, approval, level, turn;
+let forestLevel, communityLevel, coolingLevel, coolingSavings;
+let gameOver;
+
+// Upgrade counts start at zero. Prices and possible effects never reroll in a menu.
+const COOLING_GAINS = [[18, 22], [24, 30], [32, 40]];
+
+function rollRange(range) {
+  return range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1));
+}
+
+function rangeText(range) {
+  return range[0] === range[1] ? String(range[0]) : range[0] + "–" + range[1];
+}
+
+function signedChange(value) {
+  return (value > 0 ? "+" : "") + value;
+}
+
+// Higher facility levels have both greater earning capacity and wider variation.
+function getTurnForecast() {
+  const spread = 4 + 3 * (level - 1);
+  const revenue = level * 45 * approval / 100;
+  const waterFactor = 1 - coolingSavings / 100;
+  return {
+    income: [Math.round(revenue * (1 - spread / 100)) - 15,
+      Math.round(revenue * (1 + spread / 100)) - 15],
+    waterUse: [Math.round((6 * level - (level - 1)) * waterFactor),
+      Math.round((6 * level + (level - 1)) * waterFactor)],
+    typicalWater: Math.round(6 * level * waterFactor)
+  };
+}
+
+const canvas = document.getElementById("landscape");
+const ctx = canvas.getContext("2d");
+
+// Positions are world pixels within an irregular, shared forest region.
+const forestBounds = {"left": 416, "top": 320, "width": 798, "height": 471};
+const treeSpots = [[742, 333, 0.61], [708, 392, 0.69], [784, 404, 0.7], [846, 425, 0.62], [538, 452, 0.68], [597, 428, 0.73], [658, 459, 0.67], [469, 490, 0.64], [437, 554, 0.69], [494, 562, 0.78], [552, 520, 0.88], [610, 546, 0.64], [675, 521, 0.82], [732, 483, 0.76], [794, 500, 0.7], [904, 431, 0.71], [964, 454, 0.8], [1034, 479, 0.65], [1092, 509, 0.68], [1148, 538, 0.55], [1064, 546, 0.73], [995, 555, 0.75], [927, 529, 0.68], [874, 575, 0.84], [813, 565, 0.72], [603, 636, 0.62], [681, 612, 0.63], [617, 599, 0.72], [481, 653, 0.75], [447, 699, 0.58], [549, 611, 0.77], [686, 654, 0.57], [802, 638, 0.68], [939, 651, 0.82], [995, 694, 0.6], [899, 651, 0.57]];
+
+// The same water thresholds now control the width of the sketched river route.
+const riverWidths = [88, 64, 42, 24];
+
+// More water means healthier trees (1 is healthiest tree) and more river water.
+function waterArtLevel(water) {
+  if (water >= 80) return 1;
+  if (water >= 60) return 2;
+  if (water >= 40) return 3;
+  return 4;
+}
+
+function setupTrees() {
+  const layer = document.getElementById("treeLayer");
+  if (layer.children.length > 0) return;
+  // Draw back trees first so the loose cluster has natural overlapping layers.
+  const spots = treeSpots.slice().sort((a, b) => (a[1] + 127.154 * a[2]) - (b[1] + 127.154 * b[2]));
+  for (const [x, y, size] of spots) {
+    const tree = document.createElement("img");
+    tree.className = "forest-tree";
+    tree.src = "assets/tree-state-1.svg";
+    tree.alt = "";
+    tree.style.left = ((x - forestBounds.left) / forestBounds.width * 100) + "%";
+    tree.style.top = ((y - forestBounds.top) / forestBounds.height * 100) + "%";
+    tree.style.width = (87 * size / forestBounds.width * 100) + "%";
+    tree.style.height = (127.154 * size / forestBounds.height * 100) + "%";
+    layer.appendChild(tree);
+  }
+}
+
+function setupMapObjects() {
+  const objects = document.querySelectorAll("[data-action]");
+  for (const object of objects) {
+    object.setAttribute("aria-haspopup", "dialog");
+    object.setAttribute("aria-controls", "objectPanel");
+    object.onclick = function () { openObjectPanel(object); };
+    object.onmouseenter = object.onfocus = function () {
+      document.getElementById("objectHint").textContent = object.dataset.name +
+        ": select to view information, then use the panel button to make a change.";
+    };
+    // HTML buttons already support Enter/Space; the SVG river needs a handler.
+    if (object.tagName.toLowerCase() !== "button") {
+      object.onkeydown = function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openObjectPanel(object);
+        }
+      };
+    }
+  }
+}
+
+function getActionInfo(action) {
+  let cost, description, nextLevel, effects = {}, reason = "";
+  if (action === "expand") {
+    nextLevel = level + 1;
+    cost = level * 60;
+    effects.approvalLoss = [6 + 3 * (level - 1), 10 + 6 * (level - 1)];
+    description = "+1 level; −" + rangeText(effects.approvalLoss) + " approval (random).";
+    if (level >= 5) {
+      reason = "The data center is already at maximum level.";
+      description = "Your data center is fully upgraded.";
+    }
+  } else if (action === "community") {
+    nextLevel = communityLevel + 1;
+    cost = 30 + 25 * communityLevel;
+    effects.approvalGain = [16 + 8 * communityLevel, 24 + 14 * communityLevel];
+    description = "+" + rangeText(effects.approvalGain) + " approval (random, up to 100).";
+    if (approval >= 100) reason = "Community approval is already full.";
+  } else if (action === "cooling") {
+    nextLevel = coolingLevel + 1;
+    cost = 50 + 30 * coolingLevel;
+    effects.savingsGain = COOLING_GAINS[coolingLevel];
+    if (coolingLevel >= COOLING_GAINS.length) {
+      reason = "All three cooling upgrades are installed.";
+      description = "Cooling is fully upgraded: " + coolingSavings + "% less water used.";
+    } else {
+      description = "+" + rangeText(effects.savingsGain) +
+        " percentage points of water savings (random, permanent).";
+    }
+  } else if (action === "restore") {
+    nextLevel = forestLevel + 1;
+    cost = 25 + 20 * forestLevel;
+    effects.waterGain = [10 + 6 * forestLevel, 20 + 12 * forestLevel];
+    effects.approvalGain = [3 + 2 * forestLevel, 7 + 4 * forestLevel];
+    description = "+" + rangeText(effects.waterGain) + " water; +" +
+      rangeText(effects.approvalGain) + " approval (random; capped at 100).";
+    if (water >= 100 && approval >= 100) reason = "Water and approval are already full.";
+  } else {
+    return { cost: 0, description: "", reason: "Choose an object on the map." };
+  }
+  if (gameOver) reason = "This game has ended. Click Restart to play again.";
+  else if (!reason && money < cost) reason = "You need $" + cost + " for this action.";
+  return { cost: cost, description: description, reason: reason,
+    nextLevel: nextLevel, effects: effects };
+}
+
+function updateMapObjects() {
+  for (const object of document.querySelectorAll("[data-action]")) {
+    // Inspection stays available, even when the purchase cannot be made.
+    const label = object.dataset.name + ": view information and available actions.";
+    object.setAttribute("aria-label", label);
+    object.setAttribute("aria-disabled", "false");
+    object.setAttribute("aria-expanded", String(object === selectedObject));
+    object.classList.toggle("is-selected", object === selectedObject);
+    if (object.tagName.toLowerCase() !== "button") {
+      object.setAttribute("tabindex", "0");
+      object.querySelector("title").textContent = label;
+    } else {
+      object.disabled = false;
+      object.title = label;
+    }
+  }
+  document.getElementById("riverStatus").textContent = coolingLevel ?
+    "Cooling " + coolingLevel + "/3" : "View details";
+  document.getElementById("riverInteraction").classList.toggle("is-selected", selectedObject === document.getElementById("riverObject"));
+}
+
+function updateMapArt() {
+  const riverLevel = waterArtLevel(water);
+  const treeLevel = waterArtLevel(water);
+  const riverWidth = riverWidths[riverLevel - 1];
+  document.getElementById("riverObject").setAttribute("stroke-width", riverWidth);
+  document.getElementById("riverOutline").setAttribute("stroke-width", riverWidth + 8);
+  const treeSrc = "assets/tree-state-" + treeLevel + ".svg";
+  const trees = document.querySelectorAll("#treeLayer img");
+  for (let i = 0; i < trees.length; i++) {
+    trees[i].src = treeSrc;
+  }
+}
+
+function startGame() {
+  closeObjectPanel(false);
+  money = 200;
+  water = 100;
+  approval = 80;
+  level = 1;
+  turn = 1;
+  forestLevel = 0;
+  communityLevel = 0;
+  coolingLevel = 0;
+  coolingSavings = 0;
+  gameOver = false;
+  document.body.classList.remove("title-visible");
+  document.getElementById("titleScreen").hidden = true;
+  document.getElementById("gameScreen").hidden = false;
+  setupTrees();
+  setupMapObjects();
+  document.getElementById("objectHint").textContent = "Buy any available upgrades, then end the turn when you are ready.";
+  updateScreen("Choose an upgrade. Menus show its price and possible effects; results vary each time.");
+}
+
+function takeAction(action) {
+  if (gameOver) return;
+  const info = getActionInfo(action);
+  if (info.reason) {
+    document.getElementById("message").textContent = info.reason;
+    return;
+  }
+  money -= info.cost;
+  const previousWater = water;
+  const previousApproval = approval;
+  let result;
+
+  if (action === "expand") {
+    level++;
+    approval = Math.max(0, approval - rollRange(info.effects.approvalLoss));
+    result = "Data center level " + level + ": " + signedChange(approval - previousApproval) + " approval.";
+  } else if (action === "community") {
+    communityLevel++;
+    approval = Math.min(100, approval + rollRange(info.effects.approvalGain));
+    result = "Community upgrade " + communityLevel + ": +" + (approval - previousApproval) + " approval.";
+  } else if (action === "cooling") {
+    const gain = rollRange(info.effects.savingsGain);
+    coolingLevel++;
+    coolingSavings += gain;
+    result = "Cooling tier " + coolingLevel + ": +" + gain +
+      " points of water savings; now using " + coolingSavings + "% less water.";
+  } else if (action === "restore") {
+    forestLevel++;
+    water = Math.min(100, water + rollRange(info.effects.waterGain));
+    approval = Math.min(100, approval + rollRange(info.effects.approvalGain));
+    result = "Forest upgrade " + forestLevel + ": +" + (water - previousWater) +
+      " water, +" + (approval - previousApproval) + " approval.";
+  }
+
+  updateScreen("Spent $" + info.cost + ". " + result);
+  document.getElementById("objectHint").textContent = "Keep upgrading, or click End turn to earn income and continue.";
+}
+
+function endTurn() {
+  if (gameOver) return;
+
+  const forecast = getTurnForecast();
+  const previousWater = water;
+  const previousApproval = approval;
+  const income = rollRange(forecast.income);
+  money += income;
+
+  const waterUse = rollRange(forecast.waterUse);
+  water = Math.max(0, Math.min(100, water + 4 - waterUse));
+  approval = Math.max(0, approval - level);
+
+  let message = "Turn " + turn + ": net income $" + income + "; water " +
+    signedChange(water - previousWater) + "; approval " + signedChange(approval - previousApproval) + ".";
+
+  if (money < 0 || water <= 0 || approval <= 0) {
+    if (money < 0) message = "You lost: your money ran out.";
+    else if (water <= 0) message = "You lost: the river ran dry.";
+    else message = "You lost: the community shut you down.";
+    gameOver = true;
+  } else if (level === 5 && approval >= 30 && water >= 20) {
+    message = "You won! Your data center reached level 5 while protecting the valley.";
+    gameOver = true;
+  } else if (turn === 12) {
+    message = "You lost: the 12 turns are over.";
+    gameOver = true;
+  } else {
+    turn++;
+  }
+
+  updateScreen(message);
+  document.getElementById("objectHint").textContent = gameOver ?
+    "Click Restart to try again." : "Select a place to view its information and available action.";
+}
+
+function updateScreen(message) {
+  document.getElementById("turnInfo").textContent = "Turn " + turn + " / 12";
+  document.getElementById("levelInfo").textContent = "Level " + level + " / 5";
+  document.getElementById("moneyStat").textContent = "$" + money;
+  document.getElementById("waterStat").textContent = water;
+  document.getElementById("approvalStat").textContent = approval;
+  document.getElementById("message").textContent = message;
+
+  document.getElementById("endTurn").disabled = gameOver;
+  document.getElementById("waterFill").style.width = water + "%";
+  document.getElementById("approvalFill").style.width = approval + "%";
+  document.getElementById("gameScreen").dataset.outcome = gameOver ?
+    (message.startsWith("You won!") ? "won" : "lost") : "playing";
+
+  updateMapObjects();
+  updateMapArt();
+  drawDataCenter();
+  updateObjectPanel();
+}
+
+// Original flat data-center shapes and colors, sized to the selected plot.
+function drawDataCenter() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const left = level >= 5 ? 406 : 510;
+  const right = level >= 4 ? 774 : 555 + (level - 1) * 57;
+  const scale = Math.min(1.65, (canvas.width - 24) / (right - left), (canvas.height - 24) / 141);
+  ctx.save();
+  ctx.translate((canvas.width - (right - left) * scale) / 2, (canvas.height - 141 * scale) / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-left, -314);
+  if (level >= 1) {
+    ctx.fillStyle = "#565045";
+    ctx.fillRect(510, 314, 45, 8);
+    ctx.fillStyle = "#847f75";
+    ctx.fillRect(510, 322, 45, 133);
+    ctx.fillStyle = "#777267";
+    ctx.fillRect(510, 322, 3, 133);
+    ctx.fillRect(552, 322, 3, 133);
+  }
+  if (level >= 2) {
+    ctx.fillStyle = "#565045";
+    ctx.fillRect(567, 314, 45, 8);
+    ctx.fillStyle = "#847f75";
+    ctx.fillRect(567, 322, 45, 133);
+    ctx.fillStyle = "#777267";
+    ctx.fillRect(567, 322, 3, 133);
+    ctx.fillRect(609, 322, 3, 133);
+  }
+  if (level >= 3) {
+    ctx.fillStyle = "#565045";
+    ctx.fillRect(624, 314, 45, 8);
+    ctx.fillStyle = "#847f75";
+    ctx.fillRect(624, 322, 45, 133);
+    ctx.fillStyle = "#777267";
+    ctx.fillRect(624, 322, 3, 133);
+    ctx.fillRect(666, 322, 3, 133);
+  }
+
+  if (level >= 4) {
+    ctx.fillStyle = "#565045";
+    ctx.fillRect(674, 378, 95, 8);
+    ctx.fillStyle = "#847f75";
+    ctx.fillRect(674, 386, 100, 69);
+  }
+  if (level >= 5) {
+    ctx.fillStyle = "#565045";
+    ctx.fillRect(406, 378, 95, 8);
+    ctx.fillStyle = "#847f75";
+    ctx.fillRect(406, 386, 100, 69);
+  }
+  ctx.restore();
+}
+
+// Selecting a place only opens its information. The panel button buys an upgrade.
+let selectedObject = null;
+
+function openObjectPanel(object) {
+  const panel = document.getElementById("objectPanel");
+  if (selectedObject === object && !panel.hidden) {
+    closeObjectPanel(true);
+    return;
+  }
+  selectedObject = object;
+  panel.hidden = false;
+  document.getElementById("mapScene").classList.add("has-panel");
+  updateMapObjects();
+  updateObjectPanel();
+  panel.focus({ preventScroll: true });
+}
+
+function closeObjectPanel(restoreFocus = false) {
+  const previous = selectedObject;
+  selectedObject = null;
+  document.getElementById("objectPanel").hidden = true;
+  document.getElementById("mapScene").classList.remove("has-panel");
+  document.getElementById("riverInteraction").classList.remove("is-selected");
+  if (previous) {
+    previous.setAttribute("aria-expanded", "false");
+    previous.classList.remove("is-selected");
+    if (restoreFocus) previous.focus({ preventScroll: true });
+  }
+}
+
+function setPanelBar(number, label, value, maximum, display, kind) {
+  const amount = Math.max(0, Math.min(maximum, value));
+  document.getElementById("panelLabel" + number).textContent = label;
+  document.getElementById("panelValue" + number).textContent = display;
+  const meter = document.getElementById("panelMeter" + number);
+  meter.setAttribute("aria-valuemax", String(maximum));
+  meter.setAttribute("aria-valuenow", String(amount));
+  meter.setAttribute("aria-valuetext", display);
+  meter.dataset.kind = kind;
+  document.getElementById("panelBar" + number).style.width = (amount / maximum * 100) + "%";
+}
+
+function updateObjectPanel() {
+  if (!selectedObject) return;
+  const action = selectedObject.dataset.action;
+  const info = getActionInfo(action);
+  const forecast = getTurnForecast();
+  let details, button;
+  document.getElementById("panelTitle").textContent = selectedObject.dataset.name;
+
+  if (action === "expand") {
+    details = "Income: $" + rangeText(forecast.income) + "/turn. Water use: " +
+      rangeText(forecast.waterUse) + "/turn.";
+    setPanelBar(1, "Level", level, 5, level + " / 5", "level");
+    setPanelBar(2, "Typical water use", forecast.typicalWater, 34, forecast.typicalWater + " / 34", "water");
+    button = level < 5 ? "Upgrade · $" + info.cost : "Fully upgraded";
+  } else if (action === "restore") {
+    details = "Forest upgrades: " + forestLevel + ". Next: " + info.nextLevel + ".";
+    setPanelBar(1, "Water", water, 100, water + " / 100", "water");
+    setPanelBar(2, "Approval", approval, 100, approval + " / 100", "approval");
+    button = "Restore · $" + info.cost;
+  } else if (action === "community") {
+    details = "Community upgrades: " + communityLevel + ". Next: " + info.nextLevel + ".";
+    setPanelBar(1, "Approval", approval, 100, approval + " / 100", "approval");
+    setPanelBar(2, "Approval lost / turn", level, 5, level + " / 5", "pressure");
+    button = "Support · $" + info.cost;
+  } else {
+    details = "Cooling tier " + coolingLevel + "/3. Water use: " +
+      rangeText(forecast.waterUse) + "/turn.";
+    setPanelBar(1, "Water", water, 100, water + " / 100", "water");
+    setPanelBar(2, "Water saved", coolingSavings, 100, coolingSavings + "%", "water");
+    button = coolingLevel >= COOLING_GAINS.length ? "Fully upgraded" : "Improve cooling · $" + info.cost;
+  }
+
+  document.getElementById("panelDetails").textContent = details;
+  document.getElementById("panelEffect").textContent = info.description;
+  document.getElementById("panelAction").textContent = button;
+  document.getElementById("panelAction").disabled = Boolean(info.reason);
+  document.getElementById("panelReason").textContent = info.reason;
+  document.getElementById("panelReason").hidden = !info.reason;
+  positionObjectPanel();
+}
+
+function applyPanelAction() {
+  if (!selectedObject) return;
+  // Recheck affordability, upgrade availability, and the ending before spending.
+  if (getActionInfo(selectedObject.dataset.action).reason) {
+    updateObjectPanel();
+    return;
+  }
+  takeAction(selectedObject.dataset.action);
+  document.getElementById("objectPanel").focus({ preventScroll: true });
+}
+
+function positionObjectPanel() {
+  if (!selectedObject) return;
+  const panel = document.getElementById("objectPanel");
+  const scene = document.getElementById("mapScene").getBoundingClientRect();
+  const target = selectedObject.getBoundingClientRect();
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  const margin = 12, gap = 12;
+  const anchor = {
+    left: Math.max(scene.left, target.left), right: Math.min(scene.right, target.right),
+    top: Math.max(scene.top, target.top), bottom: Math.min(scene.bottom, target.bottom)
+  };
+  if (anchor.bottom < 0 || anchor.top > viewportHeight) {
+    closeObjectPanel(false);
+    return;
+  }
+  // Roughly half a collection's width, with a readable minimum on small screens.
+  const width = Math.min(viewportWidth - margin * 2,
+    Math.max(190, Math.min(230, (anchor.right - anchor.left) * 0.55)));
+  panel.style.width = width + "px";
+  const height = panel.offsetHeight;
+  let x, y;
+  // Lift the panel slightly so it sits beside the buildings, above lower neighbors.
+  const alignedTop = anchor.top - Math.min(32, (anchor.bottom - anchor.top) * 0.12);
+  if (anchor.right + gap + width <= viewportWidth - margin) {
+    x = anchor.right + gap;
+    y = alignedTop;
+    panel.dataset.side = "right";
+  } else if (anchor.left - gap - width >= margin) {
+    x = anchor.left - gap - width;
+    y = alignedTop;
+    panel.dataset.side = "left";
+  } else {
+    x = (anchor.left + anchor.right - width) / 2;
+    y = anchor.bottom + gap + height <= viewportHeight - margin ?
+      anchor.bottom + gap : anchor.top - gap - height;
+    panel.dataset.side = "stacked";
+  }
+  // Taller upgrade explanations should stay above the neighboring houses.
+  if (selectedObject.dataset.action === "expand" && panel.dataset.side === "right") {
+    const community = document.getElementById("communityObject").getBoundingClientRect();
+    if (x < community.right && x + width > community.left &&
+        y < community.bottom && y + height > community.top - gap) {
+      const aboveCommunity = community.top - height - gap;
+      if (aboveCommunity >= margin) y = Math.min(y, aboveCommunity);
+    }
+  }
+  panel.style.left = Math.max(margin, Math.min(x, viewportWidth - width - margin)) + "px";
+  panel.style.top = Math.max(margin, Math.min(y, viewportHeight - height - margin)) + "px";
+}
+
+document.addEventListener("click", function (event) {
+  const panel = document.getElementById("objectPanel");
+  const mapTarget = event.target.closest && event.target.closest("[data-action]");
+  const captionTarget = event.target.closest && event.target.closest("[data-map-label]");
+  if (!panel.hidden && !panel.contains(event.target) && !mapTarget && !captionTarget) closeObjectPanel(false);
+});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && selectedObject) {
+    event.preventDefault();
+    closeObjectPanel(true);
+  }
+});
+window.addEventListener("resize", positionObjectPanel);
+window.addEventListener("scroll", positionObjectPanel, true);
+
+</script>
+</body>
+</html>
