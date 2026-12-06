@@ -929,24 +929,29 @@ function applyPersonFace(el, approvalValue) {
   mouth.style.paddingTop = "";
   mouth.style.paddingBottom = "";
   mouth.style.display = "block";
+  mouth.style.backgroundColor = "transparent";
+  mouth.style.height = "0";
 
   const mood = communityMood(approvalValue);
   if (mood === "happy") {
     mouth.style.top = "52%";
+    mouth.style.width = "60%";
     mouth.style.borderBottom = "2px solid " + colors.eye;
     mouth.style.paddingTop = "24%";
     mouth.style.borderRadius = "0 0 100% 100%";
   } else if (mood === "angry") {
     mouth.style.top = "56%";
+    mouth.style.width = "60%";
     mouth.style.borderTop = "2px solid " + colors.eye;
     mouth.style.paddingBottom = "22%";
     mouth.style.borderRadius = "100% 100% 0 0";
   } else {
-    /* Neutral: eyes only (Figma) — hide mouth without leaving curved borders behind */
-    mouth.style.display = "none";
-    mouth.style.border = "none";
-    mouth.style.paddingTop = "";
-    mouth.style.paddingBottom = "";
+    /* Neutral (Figma 59:12): flat mouth bar under the eyes */
+    mouth.style.top = "58%";
+    mouth.style.width = "60%";
+    mouth.style.height = "8%";
+    mouth.style.backgroundColor = colors.eye;
+    mouth.style.borderRadius = "999px";
   }
 }
 
