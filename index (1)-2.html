@@ -796,7 +796,7 @@ let turnFeedbackHideTimer = null;
 let turnFeedbackRemoveTimer = null;
 
 const TURN_ANIMATION_MS = 5000;
-const TURN_FEEDBACK_MS = 2500;
+const TURN_FEEDBACK_MS = 2000;
 const WEEKS_PER_TURN = 4;
 
 // River size from water amount (0–100)
@@ -1091,7 +1091,7 @@ function showTurnFeedback(text, isGameEnd) {
       turnFeedbackRemoveTimer = null;
     }, 350);
     turnFeedbackHideTimer = null;
-  }, TURN_ANIMATION_MS);
+  }, TURN_FEEDBACK_MS);
 }
 
 function hideMapPopup() {
