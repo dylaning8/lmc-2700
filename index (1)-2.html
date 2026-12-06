@@ -788,7 +788,7 @@ let mapPopupAnchor = null;
 let turnFeedbackHideTimer = null;
 let turnFeedbackRemoveTimer = null;
 
-const TURN_ANIMATION_MS = 3000;
+const TURN_ANIMATION_MS = 5000;
 
 // River size from water amount (0–100)
 const RIVER_BREAKPOINTS = [
@@ -1082,7 +1082,7 @@ function showTurnFeedback(text, isGameEnd) {
       turnFeedbackRemoveTimer = null;
     }, 350);
     turnFeedbackHideTimer = null;
-  }, 3000);
+  }, TURN_ANIMATION_MS);
 }
 
 function hideMapPopup() {
