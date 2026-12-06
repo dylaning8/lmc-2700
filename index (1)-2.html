@@ -551,7 +551,9 @@
       width: 16px;
       height: 16px;
       flex-shrink: 0;
+      display: block;
       object-fit: contain;
+      pointer-events: none;
     }
     .map-popup-actions button:disabled {
       opacity: 0.55;
@@ -810,9 +812,9 @@ const WEEKS_PER_TURN = 4;
 
 // Figma button icons (Upgrade, Help Community, Water Supply)
 const BUTTON_ICONS = {
-  expand: "assets/icons/upgrade.png",
-  community: "assets/icons/help-community.png",
-  cooling: "assets/icons/water-supply.png"
+  expand: "assets/icons/upgrade.svg",
+  community: "assets/icons/help-community.svg",
+  cooling: "assets/icons/water-supply.svg"
 };
 
 function setButtonLabel(button, iconKey, text) {
@@ -822,8 +824,6 @@ function setButtonLabel(button, iconKey, text) {
   img.className = "btn-icon";
   img.src = BUTTON_ICONS[iconKey];
   img.alt = "";
-  img.width = 16;
-  img.height = 16;
   const label = document.createElement("span");
   label.className = "btn-label";
   label.textContent = text;
