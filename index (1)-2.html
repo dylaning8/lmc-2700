@@ -809,6 +809,7 @@ let cooling, actionUsed, gameOver;
 // What the map is currently showing (updates only after End turn animation)
 let shownWater = 100;
 let shownLevel = 1;
+let shownApproval = 80;
 let sceneAnimating = false;
 let completedWeeks = 0;
 
@@ -994,13 +995,13 @@ function tickPeopleWander() {
 function setupPeople() {
   const layer = document.getElementById("peopleLayer");
   if (peopleRoster.length > 0) {
-    updatePeopleMoods(approval);
+    updatePeopleMoods(shownApproval);
     return;
   }
 
   for (let i = 0; i < PEOPLE_COUNT; i++) {
     const el = makePerson();
-    applyPersonFace(el, approval);
+    applyPersonFace(el, shownApproval);
     const walker = {
       el: el,
       x: 8 + Math.random() * 78,
@@ -1568,7 +1569,9 @@ function applySceneFromWaterAndLevel(w, lvl) {
 function snapMapToShownState() {
   shownWater = water;
   shownLevel = level;
+  shownApproval = approval;
   applySceneFromWaterAndLevel(shownWater, shownLevel);
+  updatePeopleMoods(shownApproval);
 }
 
 function clearMapInlineStyles() {
@@ -1606,8 +1609,10 @@ function updateWeekDisplay(week) {
 function playTurnAnimation(whenDone) {
   const fromWater = shownWater;
   const fromLevel = shownLevel;
+  const fromApproval = shownApproval;
   const toWater = water;
   const toLevel = level;
+  const toApproval = approval;
 
   const start = performance.now();
   sceneAnimating = true;
@@ -1619,18 +1624,21 @@ function playTurnAnimation(whenDone) {
     const eased = t * t * (3 - 2 * t);
     const currentWater = lerp(fromWater, toWater, eased);
     const currentLevel = lerp(fromLevel, toLevel, eased);
+    const currentApproval = lerp(fromApproval, toApproval, eased);
 
     updateWeekDisplay(completedWeeks + weekFromAnimationProgress(t));
 
     applyRiverLook(riverLookAtWater(currentWater));
     applyTreeLook(treeLookAtWater(currentWater));
     applyDataCenterLevel(currentLevel);
+    updatePeopleMoods(currentApproval);
 
     if (t < 1) {
       requestAnimationFrame(frame);
     } else {
       shownWater = toWater;
       shownLevel = toLevel;
+      shownApproval = toApproval;
       clearMapInlineStyles();
       applySceneFromWaterAndLevel(shownWater, shownLevel);
       completedWeeks += WEEKS_PER_TURN;
@@ -1656,6 +1664,7 @@ function startGame() {
   sceneAnimating = false;
   shownWater = 100;
   shownLevel = 1;
+  shownApproval = 80;
   completedWeeks = 0;
   hideMapPopup();
   hideTurnFeedback();
@@ -1775,7 +1784,7 @@ function refreshButtonStates() {
 function updateScreen(message, refreshButtonStatesFlag) {
   document.getElementById("turnInfo").textContent = "Turn " + turn + "/12";
   document.getElementById("message").textContent = message;
-  updatePeopleMoods(approval);
+  updatePeopleMoods(shownApproval);
 
   if (!refreshButtonStatesFlag) return;
   refreshButtonStates();
