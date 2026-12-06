@@ -808,6 +808,29 @@ const TURN_ANIMATION_MS = 5000;
 const TURN_FEEDBACK_MS = 2000;
 const WEEKS_PER_TURN = 4;
 
+// Figma button icons (Upgrade, Help Community, Water Supply)
+const BUTTON_ICONS = {
+  expand: "assets/icons/upgrade.png",
+  community: "assets/icons/help-community.png",
+  cooling: "assets/icons/water-supply.png"
+};
+
+function setButtonLabel(button, iconKey, text) {
+  if (!button) return;
+  button.replaceChildren();
+  const img = document.createElement("img");
+  img.className = "btn-icon";
+  img.src = BUTTON_ICONS[iconKey];
+  img.alt = "";
+  img.width = 16;
+  img.height = 16;
+  const label = document.createElement("span");
+  label.className = "btn-label";
+  label.textContent = text;
+  button.appendChild(img);
+  button.appendChild(label);
+}
+
 // River size from water amount (0–100)
 const RIVER_BREAKPOINTS = [
   { water: 80, scale: 1, opacity: 1 },
@@ -1699,23 +1722,29 @@ function setButtonsDisabled(disabled) {
 function refreshButtonStates() {
   const expand = document.getElementById("expand");
   if (expand) {
-    expand.textContent =
-      level === 5 ? "Maximum level" : "Expand ($" + level * 60 + ")";
+    setButtonLabel(
+      expand,
+      "expand",
+      level === 5 ? "Maximum level" : "Expand ($" + level * 60 + ")"
+    );
     expand.disabled =
       gameOver || actionUsed || sceneAnimating || level === 5 || money < level * 60;
   }
 
   const community = document.getElementById("community");
   if (community) {
-    community.textContent = "Help community ($30)";
+    setButtonLabel(community, "community", "Help community ($30)");
     community.disabled =
       gameOver || actionUsed || sceneAnimating || money < 30;
   }
 
   const coolingBtn = document.getElementById("cooling");
   if (coolingBtn) {
-    coolingBtn.textContent =
-      cooling ? "Cooling installed" : "Better cooling ($50)";
+    setButtonLabel(
+      coolingBtn,
+      "cooling",
+      cooling ? "Cooling installed" : "Better cooling ($50)"
+    );
     coolingBtn.disabled =
       gameOver || actionUsed || sceneAnimating || cooling || money < 50;
   }
