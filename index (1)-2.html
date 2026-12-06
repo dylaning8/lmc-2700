@@ -1642,6 +1642,8 @@ function takeAction(action) {
 function endTurn() {
   if (gameOver || sceneAnimating) return;
 
+  hideMapPopup();
+
   const income = Math.round(level * 45 * approval / 100) - 15;
   money += income;
 
