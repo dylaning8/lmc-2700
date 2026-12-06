@@ -573,6 +573,11 @@
       font-weight: 700;
     }
     .hud-left p { margin: 4px 0; }
+    .hud-week {
+      margin: 6px 0 0;
+      font-weight: 600;
+      color: #2d4010;
+    }
     .hud-bottom {
       position: absolute;
       left: 12px;
@@ -758,6 +763,7 @@
         <div class="hud-block hud-left">
           <h1>Ambivalence</h1>
           <p id="turnInfo">Turn 1/12</p>
+          <p id="weekTimer" class="hud-week" hidden aria-live="polite"></p>
         </div>
         <div class="hud-bottom hud-block">
           <p id="message" role="status"></p>
@@ -789,6 +795,7 @@ let turnFeedbackHideTimer = null;
 let turnFeedbackRemoveTimer = null;
 
 const TURN_ANIMATION_MS = 5000;
+const WEEKS_PER_TURN = 4;
 
 // River size from water amount (0–100)
 const RIVER_BREAKPOINTS = [
@@ -1534,26 +1541,40 @@ function clearMapInlineStyles() {
   }
 }
 
+function weekFromAnimationProgress(t) {
+  return Math.min(WEEKS_PER_TURN, Math.floor(t * WEEKS_PER_TURN) + 1);
+}
+
+function setWeekTimer(week) {
+  const el = document.getElementById("weekTimer");
+  el.textContent = "Week " + week;
+  el.removeAttribute("hidden");
+}
+
+function hideWeekTimer() {
+  const el = document.getElementById("weekTimer");
+  el.setAttribute("hidden", "");
+  el.textContent = "";
+}
+
 function playTurnAnimation(whenDone) {
   const fromWater = shownWater;
   const fromLevel = shownLevel;
   const toWater = water;
   const toLevel = level;
 
-  if (fromWater === toWater && fromLevel === toLevel) {
-    if (whenDone) whenDone();
-    return;
-  }
-
   const start = performance.now();
   sceneAnimating = true;
   setButtonsDisabled(true);
+  setWeekTimer(1);
 
   function frame(now) {
     const t = Math.min(1, (now - start) / TURN_ANIMATION_MS);
     const eased = t * t * (3 - 2 * t);
     const currentWater = lerp(fromWater, toWater, eased);
     const currentLevel = lerp(fromLevel, toLevel, eased);
+
+    setWeekTimer(weekFromAnimationProgress(t));
 
     applyRiverLook(riverLookAtWater(currentWater));
     applyTreeLook(treeLookAtWater(currentWater));
@@ -1567,6 +1588,7 @@ function playTurnAnimation(whenDone) {
       clearMapInlineStyles();
       applySceneFromWaterAndLevel(shownWater, shownLevel);
       sceneAnimating = false;
+      hideWeekTimer();
       setButtonsDisabled(false);
       if (whenDone) whenDone();
     }
@@ -1589,6 +1611,7 @@ function startGame() {
   shownLevel = 1;
   hideMapPopup();
   hideTurnFeedback();
+  hideWeekTimer();
   document.body.classList.remove("title-visible");
   document.getElementById("titleScreen").hidden = true;
   document.getElementById("gameScreen").hidden = false;
