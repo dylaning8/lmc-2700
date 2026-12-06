@@ -535,6 +535,9 @@
     }
     .map-popup-actions[hidden] { display: none; }
     .map-popup-actions button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       width: 100%;
       padding: 8px 10px;
       cursor: pointer;
@@ -543,6 +546,12 @@
       background: #fff;
       font-size: 0.95em;
       text-align: left;
+    }
+    .btn-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      object-fit: contain;
     }
     .map-popup-actions button:disabled {
       opacity: 0.55;
