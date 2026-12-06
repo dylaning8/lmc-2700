@@ -346,8 +346,10 @@
       position: absolute;
       left: 6%;
       width: 88%;
-      top: 33.33%;
-      height: 66.67%;
+      /* Figma: 25px head + 46px body in 69px — body starts at chin, not under the face circle */
+      top: 36.23%;
+      height: 63.77%;
+      z-index: 1;
       background: #5167a9;
       border-radius: 18% / 8.7%;
     }
@@ -355,11 +357,14 @@
       position: absolute;
       left: 50%;
       top: 0;
-      z-index: 1;
+      z-index: 2;
       transform: translateX(-50%);
       width: 100%;
-      height: 36.23%;
+      aspect-ratio: 1;
+      height: auto;
       border-radius: 50%;
+      /* Keep eyes/mouth inside the painted circle (avoids features sitting in transparent box corners) */
+      overflow: hidden;
     }
     .map-person .person-eye {
       position: absolute;
@@ -368,6 +373,7 @@
       aspect-ratio: 1;
       height: auto;
       border-radius: 50%;
+      z-index: 1;
     }
     .map-person .person-eye.left { left: 20%; }
     .map-person .person-eye.right { right: 20%; }
@@ -379,6 +385,7 @@
       height: 0;
       box-sizing: border-box;
       background: transparent;
+      z-index: 1;
     }
 
     /* Data center grows by level (divs match old canvas layout) */
@@ -935,7 +942,11 @@ function applyPersonFace(el, approvalValue) {
     mouth.style.paddingBottom = "22%";
     mouth.style.borderRadius = "100% 100% 0 0";
   } else {
+    /* Neutral: eyes only (Figma) — hide mouth without leaving curved borders behind */
     mouth.style.display = "none";
+    mouth.style.border = "none";
+    mouth.style.paddingTop = "";
+    mouth.style.paddingBottom = "";
   }
 }
 
