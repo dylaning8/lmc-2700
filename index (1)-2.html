@@ -691,11 +691,18 @@
       max-width: min(92%, 480px);
       padding: 22px 28px;
     }
-    .turn-feedback--end .turn-feedback-text {
-      margin: 0 0 18px;
+    .turn-feedback--end .turn-feedback-headline {
+      margin: 0 0 8px;
       font-size: clamp(1.25rem, 3vw, 1.85rem);
       font-weight: 700;
       line-height: 1.35;
+    }
+    .turn-feedback--end .turn-feedback-detail {
+      margin: 0 0 18px;
+      font-size: 0.9em;
+      font-weight: 500;
+      line-height: 1.4;
+      opacity: 0.92;
     }
     .turn-feedback-restart {
       width: 100%;
@@ -1123,15 +1130,39 @@ function hideTurnFeedback() {
   el.innerHTML = "";
 }
 
+function splitGameEndMessage(text) {
+  if (text.indexOf("You won! ") === 0) {
+    return { headline: "You won!", detail: text.slice("You won! ".length) };
+  }
+  if (text.indexOf("You lost: ") === 0) {
+    return { headline: "You lost:", detail: text.slice("You lost: ".length) };
+  }
+  return { headline: text, detail: "" };
+}
+
 function showTurnFeedback(text, isGameEnd) {
   const el = document.getElementById("turnFeedback");
   hideTurnFeedback();
   el.removeAttribute("hidden");
 
-  const textEl = document.createElement("p");
-  textEl.className = "turn-feedback-text";
-  textEl.textContent = text;
-  el.appendChild(textEl);
+  if (isGameEnd) {
+    const parts = splitGameEndMessage(text);
+    const headlineEl = document.createElement("p");
+    headlineEl.className = "turn-feedback-headline";
+    headlineEl.textContent = parts.headline;
+    el.appendChild(headlineEl);
+    if (parts.detail) {
+      const detailEl = document.createElement("p");
+      detailEl.className = "turn-feedback-detail";
+      detailEl.textContent = parts.detail;
+      el.appendChild(detailEl);
+    }
+  } else {
+    const textEl = document.createElement("p");
+    textEl.className = "turn-feedback-text";
+    textEl.textContent = text;
+    el.appendChild(textEl);
+  }
 
   if (isGameEnd) {
     el.classList.add("turn-feedback--end");
