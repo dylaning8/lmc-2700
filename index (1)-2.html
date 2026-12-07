@@ -570,6 +570,22 @@
       opacity: 0.55;
       cursor: not-allowed;
     }
+    .map-popup-action-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+    }
+    .map-popup-action-hint {
+      margin: 0;
+      padding: 0 2px;
+      font-size: 0.8em;
+      line-height: 1.3;
+      color: #626262;
+    }
+    .map-popup-action-hint[hidden] {
+      display: none;
+    }
 
     .game-hud {
       position: absolute;
@@ -1263,8 +1279,8 @@ function fillMapPopupActions(kind) {
       takeAction("cooling");
     });
 
-    box.appendChild(expandBtn);
-    box.appendChild(coolingBtn);
+    appendPopupAction(box, expandBtn);
+    appendPopupAction(box, coolingBtn);
     box.removeAttribute("hidden");
     return;
   }
@@ -1277,7 +1293,7 @@ function fillMapPopupActions(kind) {
       e.stopPropagation();
       takeAction("community");
     });
-    box.appendChild(communityBtn);
+    appendPopupAction(box, communityBtn);
     box.removeAttribute("hidden");
     return;
   }
@@ -1689,12 +1705,73 @@ function expandButtonLabel() {
   if (level === 5) {
     return "Maximum level";
   }
-  const need = approvalRequiredToExpand(level);
-  let text = "Expand ($" + level * 60 + ")";
-  if (approval <= need) {
-    text += " — need >" + need + "% approval";
+  return "Expand ($" + level * 60 + ")";
+}
+
+function setPopupActionHint(button, hintText) {
+  if (!button) return;
+  const wrap = button.closest(".map-popup-action-wrap");
+  if (!wrap) return;
+  const hint = wrap.querySelector(".map-popup-action-hint");
+  if (!hint) return;
+  if (hintText) {
+    hint.textContent = hintText;
+    hint.removeAttribute("hidden");
+  } else {
+    hint.textContent = "";
+    hint.setAttribute("hidden", "");
   }
-  return text;
+}
+
+function sharedActionDisabledHint() {
+  if (gameOver) return "Game over.";
+  if (sceneAnimating) return "Wait for this turn to finish.";
+  if (actionUsed) return "You already chose an action this turn.";
+  return "";
+}
+
+function expandDisabledHint() {
+  const expand = document.getElementById("expand");
+  if (!expand || !expand.disabled) return "";
+  const shared = sharedActionDisabledHint();
+  if (shared) return shared;
+  if (level >= 5) return "Data center is at maximum level.";
+  if (money < level * 60) return "Not enough money.";
+  const need = approvalRequiredToExpand(level);
+  if (approval <= need) {
+    return "Requires over " + need + "% community approval.";
+  }
+  return "";
+}
+
+function communityDisabledHint() {
+  const community = document.getElementById("community");
+  if (!community || !community.disabled) return "";
+  const shared = sharedActionDisabledHint();
+  if (shared) return shared;
+  if (money < 30) return "Not enough money.";
+  return "";
+}
+
+function coolingDisabledHint() {
+  const coolingBtn = document.getElementById("cooling");
+  if (!coolingBtn || !coolingBtn.disabled) return "";
+  const shared = sharedActionDisabledHint();
+  if (shared) return shared;
+  if (cooling) return "Cooling is already installed.";
+  if (money < 50) return "Not enough money.";
+  return "";
+}
+
+function appendPopupAction(box, buttonEl) {
+  const wrap = document.createElement("div");
+  wrap.className = "map-popup-action-wrap";
+  const hint = document.createElement("p");
+  hint.className = "map-popup-action-hint";
+  hint.setAttribute("hidden", "");
+  wrap.appendChild(buttonEl);
+  wrap.appendChild(hint);
+  box.appendChild(wrap);
 }
 
 function takeAction(action) {
@@ -1711,7 +1788,7 @@ function takeAction(action) {
     approval = Math.max(0, approval - 10);
   } else if (action === "community" && money >= 30) {
     money -= 30;
-    approval = Math.min(100, approval + 20);
+    approval = Math.min(100, approval + 10);
   } else if (action === "cooling" && !cooling && money >= 50) {
     money -= 50;
     cooling = true;
@@ -1782,6 +1859,7 @@ function refreshButtonStates() {
       level === 5 ||
       money < level * 60 ||
       approval <= approvalRequiredToExpand(level);
+    setPopupActionHint(expand, expandDisabledHint());
   }
 
   const community = document.getElementById("community");
@@ -1789,6 +1867,7 @@ function refreshButtonStates() {
     setButtonLabel(community, "community", "Help community ($30)");
     community.disabled =
       gameOver || actionUsed || sceneAnimating || money < 30;
+    setPopupActionHint(community, communityDisabledHint());
   }
 
   const coolingBtn = document.getElementById("cooling");
@@ -1800,6 +1879,7 @@ function refreshButtonStates() {
     );
     coolingBtn.disabled =
       gameOver || actionUsed || sceneAnimating || cooling || money < 50;
+    setPopupActionHint(coolingBtn, coolingDisabledHint());
   }
 
   document.getElementById("endTurn").disabled = gameOver || sceneAnimating;
