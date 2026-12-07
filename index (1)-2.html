@@ -113,7 +113,7 @@
       top: 0;
       width: calc((100vw - var(--scene-w)) / 2 + var(--scene-w) * 0.623 * 0.868);
       height: 100%;
-      background: rgba(153, 153, 153, 0.5);
+      background: rgba(251, 251, 251, 0.85);
       /* Black notch at bottom-right (from Figma) */
       clip-path: polygon(0 0, 100% 0, 100% 38%, 88% 100%, 0 100%);
     }
@@ -206,12 +206,11 @@
     }
     .map-house .house-roof,
     .title-house .house-roof {
-      width: 0;
-      height: 0;
+      width: 64%;
+      height: 18.5%;
       flex-shrink: 0;
-      border-left: 2.15em solid transparent;
-      border-right: 2.15em solid transparent;
-      border-bottom: 1.85em solid #5e5a57;
+      background: #5e5a57;
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
     }
     .title-house.h1 { left: 81.64%; top: 20.79%; }
     .title-house.h2 { left: 86.48%; top: 24.52%; }
@@ -346,8 +345,10 @@
       position: absolute;
       left: 6%;
       width: 88%;
-      top: 33.33%;
-      height: 66.67%;
+      /* Figma: 25px head + 46px body in 69px — body starts at chin, not under the face circle */
+      top: 36.23%;
+      height: 63.77%;
+      z-index: 1;
       background: #5167a9;
       border-radius: 18% / 8.7%;
     }
@@ -355,11 +356,14 @@
       position: absolute;
       left: 50%;
       top: 0;
-      z-index: 1;
+      z-index: 2;
       transform: translateX(-50%);
       width: 100%;
-      height: 36.23%;
+      aspect-ratio: 1;
+      height: auto;
       border-radius: 50%;
+      /* Keep eyes/mouth inside the painted circle (avoids features sitting in transparent box corners) */
+      overflow: hidden;
     }
     .map-person .person-eye {
       position: absolute;
@@ -368,6 +372,7 @@
       aspect-ratio: 1;
       height: auto;
       border-radius: 50%;
+      z-index: 1;
     }
     .map-person .person-eye.left { left: 20%; }
     .map-person .person-eye.right { right: 20%; }
@@ -379,6 +384,7 @@
       height: 0;
       box-sizing: border-box;
       background: transparent;
+      z-index: 1;
     }
 
     /* Data center grows by level (divs match old canvas layout) */
@@ -484,7 +490,7 @@
     .map-panel {
       border: 2px solid #cecece;
       border-radius: 8px;
-      background: rgba(251, 251, 251, 0.6);
+      background: rgba(251, 251, 251, 0.85);
       color: #000;
     }
     .map-info-hint {
@@ -535,6 +541,9 @@
     }
     .map-popup-actions[hidden] { display: none; }
     .map-popup-actions button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       width: 100%;
       padding: 8px 10px;
       cursor: pointer;
@@ -543,10 +552,39 @@
       background: #fff;
       font-size: 0.95em;
       text-align: left;
+      transition: background 0.15s ease;
+    }
+    .map-popup-actions button:hover:not(:disabled) {
+      /* 8% darker than white */
+      background: color-mix(in srgb, #ffffff 92%, #000000);
+    }
+    .btn-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: block;
+      object-fit: contain;
+      pointer-events: none;
     }
     .map-popup-actions button:disabled {
       opacity: 0.55;
       cursor: not-allowed;
+    }
+    .map-popup-action-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+    }
+    .map-popup-action-hint {
+      margin: 0;
+      padding: 0 2px;
+      font-size: 0.8em;
+      line-height: 1.3;
+      color: #626262;
+    }
+    .map-popup-action-hint[hidden] {
+      display: none;
     }
 
     .game-hud {
@@ -573,6 +611,11 @@
       font-weight: 700;
     }
     .hud-left p { margin: 4px 0; }
+    .hud-week {
+      margin: 6px 0 0;
+      font-weight: 600;
+      color: #2d4010;
+    }
     .hud-bottom {
       position: absolute;
       left: 12px;
@@ -645,14 +688,23 @@
     }
     .turn-feedback--end {
       pointer-events: auto;
-      max-width: min(92%, 480px);
+      width: 40vw;
+      max-width: 40vw;
       padding: 22px 28px;
+      box-sizing: border-box;
     }
-    .turn-feedback--end .turn-feedback-text {
-      margin: 0 0 18px;
+    .turn-feedback--end .turn-feedback-headline {
+      margin: 0 0 8px;
       font-size: clamp(1.25rem, 3vw, 1.85rem);
       font-weight: 700;
       line-height: 1.35;
+    }
+    .turn-feedback--end .turn-feedback-detail {
+      margin: 0 0 18px;
+      font-size: 0.9em;
+      font-weight: 500;
+      line-height: 1.4;
+      opacity: 0.92;
     }
     .turn-feedback-restart {
       width: 100%;
@@ -758,11 +810,12 @@
         <div class="hud-block hud-left">
           <h1>Ambivalence</h1>
           <p id="turnInfo">Turn 1/12</p>
+          <p id="weekTimer" class="hud-week" aria-live="polite">Week 0</p>
         </div>
         <div class="hud-bottom hud-block">
           <p id="message" role="status"></p>
           <p class="hud-hint">Click houses or the data center on the map for upgrades, then end your turn.</p>
-          <p class="hud-win">Win: level 5 by turn 12, 30+ approval, 20+ water.</p>
+          <p class="hud-win">How to win: Expand to level 5, keep approval at 30 or higher and water at 30 or higher, and do it within 12 turns.</p>
         </div>
         <div class="hud-end-turn-wrap">
           <button id="endTurn" type="button" class="btn-primary" onclick="endTurn()">End turn</button>
@@ -781,14 +834,39 @@ let cooling, actionUsed, gameOver;
 // What the map is currently showing (updates only after End turn animation)
 let shownWater = 100;
 let shownLevel = 1;
+let shownApproval = 80;
 let sceneAnimating = false;
+let completedWeeks = 0;
 
 let mapPopupKind = null;
 let mapPopupAnchor = null;
 let turnFeedbackHideTimer = null;
 let turnFeedbackRemoveTimer = null;
 
-const TURN_ANIMATION_MS = 3000;
+const TURN_ANIMATION_MS = 5000;
+const TURN_FEEDBACK_MS = 2000;
+const WEEKS_PER_TURN = 4;
+
+// Figma button icons (Upgrade, Help Community, Water Supply)
+const BUTTON_ICONS = {
+  expand: "assets/icons/upgrade.svg",
+  community: "assets/icons/help-community.svg",
+  cooling: "assets/icons/water-supply.svg"
+};
+
+function setButtonLabel(button, iconKey, text) {
+  if (!button) return;
+  button.replaceChildren();
+  const img = document.createElement("img");
+  img.className = "btn-icon";
+  img.src = BUTTON_ICONS[iconKey];
+  img.alt = "";
+  const label = document.createElement("span");
+  label.className = "btn-label";
+  label.textContent = text;
+  button.appendChild(img);
+  button.appendChild(label);
+}
 
 // River size from water amount (0–100)
 const RIVER_BREAKPOINTS = [
@@ -881,20 +959,29 @@ function applyPersonFace(el, approvalValue) {
   mouth.style.paddingTop = "";
   mouth.style.paddingBottom = "";
   mouth.style.display = "block";
+  mouth.style.backgroundColor = "transparent";
+  mouth.style.height = "0";
 
   const mood = communityMood(approvalValue);
   if (mood === "happy") {
     mouth.style.top = "52%";
+    mouth.style.width = "60%";
     mouth.style.borderBottom = "2px solid " + colors.eye;
     mouth.style.paddingTop = "24%";
     mouth.style.borderRadius = "0 0 100% 100%";
   } else if (mood === "angry") {
     mouth.style.top = "56%";
+    mouth.style.width = "60%";
     mouth.style.borderTop = "2px solid " + colors.eye;
     mouth.style.paddingBottom = "22%";
     mouth.style.borderRadius = "100% 100% 0 0";
   } else {
-    mouth.style.display = "none";
+    /* Neutral (Figma 59:12): flat mouth bar under the eyes */
+    mouth.style.top = "58%";
+    mouth.style.width = "60%";
+    mouth.style.height = "8%";
+    mouth.style.backgroundColor = colors.eye;
+    mouth.style.borderRadius = "999px";
   }
 }
 
@@ -933,13 +1020,13 @@ function tickPeopleWander() {
 function setupPeople() {
   const layer = document.getElementById("peopleLayer");
   if (peopleRoster.length > 0) {
-    updatePeopleMoods(approval);
+    updatePeopleMoods(shownApproval);
     return;
   }
 
   for (let i = 0; i < PEOPLE_COUNT; i++) {
     const el = makePerson();
-    applyPersonFace(el, approval);
+    applyPersonFace(el, shownApproval);
     const walker = {
       el: el,
       x: 8 + Math.random() * 78,
@@ -1045,15 +1132,56 @@ function hideTurnFeedback() {
   el.innerHTML = "";
 }
 
+function capitalizeFirstLetter(text) {
+  if (!text) return text;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function splitGameEndMessage(text) {
+  if (text.indexOf("You won! ") === 0) {
+    return {
+      headline: "You won!",
+      detail: capitalizeFirstLetter(text.slice("You won! ".length))
+    };
+  }
+  if (text.indexOf("You lost: ") === 0) {
+    return {
+      headline: "You lost!",
+      detail: capitalizeFirstLetter(text.slice("You lost: ".length))
+    };
+  }
+  if (text.indexOf("You lost! ") === 0) {
+    return {
+      headline: "You lost!",
+      detail: capitalizeFirstLetter(text.slice("You lost! ".length))
+    };
+  }
+  return { headline: text, detail: "" };
+}
+
 function showTurnFeedback(text, isGameEnd) {
   const el = document.getElementById("turnFeedback");
   hideTurnFeedback();
   el.removeAttribute("hidden");
 
-  const textEl = document.createElement("p");
-  textEl.className = "turn-feedback-text";
-  textEl.textContent = text;
-  el.appendChild(textEl);
+  if (isGameEnd) {
+    const parts = splitGameEndMessage(text);
+    const headlineEl = document.createElement("p");
+    headlineEl.className = "turn-feedback-headline";
+    headlineEl.textContent = parts.headline;
+    el.appendChild(headlineEl);
+    if (parts.detail) {
+      const detailEl = document.createElement("p");
+      detailEl.className = "turn-feedback-detail";
+      detailEl.textContent = parts.detail;
+      el.appendChild(detailEl);
+    }
+  } else {
+    const textEl = document.createElement("p");
+    textEl.className = "turn-feedback-text";
+    textEl.textContent = text;
+    el.appendChild(textEl);
+  }
 
   if (isGameEnd) {
     el.classList.add("turn-feedback--end");
@@ -1082,7 +1210,7 @@ function showTurnFeedback(text, isGameEnd) {
       turnFeedbackRemoveTimer = null;
     }, 350);
     turnFeedbackHideTimer = null;
-  }, 3000);
+  }, TURN_FEEDBACK_MS);
 }
 
 function hideMapPopup() {
@@ -1201,8 +1329,8 @@ function fillMapPopupActions(kind) {
       takeAction("cooling");
     });
 
-    box.appendChild(expandBtn);
-    box.appendChild(coolingBtn);
+    appendPopupAction(box, expandBtn);
+    appendPopupAction(box, coolingBtn);
     box.removeAttribute("hidden");
     return;
   }
@@ -1215,7 +1343,7 @@ function fillMapPopupActions(kind) {
       e.stopPropagation();
       takeAction("community");
     });
-    box.appendChild(communityBtn);
+    appendPopupAction(box, communityBtn);
     box.removeAttribute("hidden");
     return;
   }
@@ -1507,7 +1635,9 @@ function applySceneFromWaterAndLevel(w, lvl) {
 function snapMapToShownState() {
   shownWater = water;
   shownLevel = level;
+  shownApproval = approval;
   applySceneFromWaterAndLevel(shownWater, shownLevel);
+  updatePeopleMoods(shownApproval);
 }
 
 function clearMapInlineStyles() {
@@ -1534,38 +1664,51 @@ function clearMapInlineStyles() {
   }
 }
 
+function weekFromAnimationProgress(t) {
+  return Math.min(WEEKS_PER_TURN, Math.floor(t * WEEKS_PER_TURN) + 1);
+}
+
+function updateWeekDisplay(week) {
+  document.getElementById("weekTimer").textContent = "Week " + week;
+}
+
 function playTurnAnimation(whenDone) {
   const fromWater = shownWater;
   const fromLevel = shownLevel;
+  const fromApproval = shownApproval;
   const toWater = water;
   const toLevel = level;
-
-  if (fromWater === toWater && fromLevel === toLevel) {
-    if (whenDone) whenDone();
-    return;
-  }
+  const toApproval = approval;
 
   const start = performance.now();
   sceneAnimating = true;
   setButtonsDisabled(true);
+  updateWeekDisplay(completedWeeks + 1);
 
   function frame(now) {
     const t = Math.min(1, (now - start) / TURN_ANIMATION_MS);
     const eased = t * t * (3 - 2 * t);
     const currentWater = lerp(fromWater, toWater, eased);
     const currentLevel = lerp(fromLevel, toLevel, eased);
+    const currentApproval = lerp(fromApproval, toApproval, eased);
+
+    updateWeekDisplay(completedWeeks + weekFromAnimationProgress(t));
 
     applyRiverLook(riverLookAtWater(currentWater));
     applyTreeLook(treeLookAtWater(currentWater));
     applyDataCenterLevel(currentLevel);
+    updatePeopleMoods(currentApproval);
 
     if (t < 1) {
       requestAnimationFrame(frame);
     } else {
       shownWater = toWater;
       shownLevel = toLevel;
+      shownApproval = toApproval;
       clearMapInlineStyles();
       applySceneFromWaterAndLevel(shownWater, shownLevel);
+      completedWeeks += WEEKS_PER_TURN;
+      updateWeekDisplay(completedWeeks);
       sceneAnimating = false;
       setButtonsDisabled(false);
       if (whenDone) whenDone();
@@ -1587,8 +1730,11 @@ function startGame() {
   sceneAnimating = false;
   shownWater = 100;
   shownLevel = 1;
+  shownApproval = 80;
+  completedWeeks = 0;
   hideMapPopup();
   hideTurnFeedback();
+  updateWeekDisplay(completedWeeks);
   document.body.classList.remove("title-visible");
   document.getElementById("titleScreen").hidden = true;
   document.getElementById("gameScreen").hidden = false;
@@ -1599,16 +1745,100 @@ function startGame() {
   updateScreen("", true);
 }
 
+/* Approval must be above this % to expand from current level (lvl 2: >55 … lvl 5: >40). */
+function approvalRequiredToExpand(currentLevel) {
+  const targetLevel = currentLevel + 1;
+  return 65 - targetLevel * 5;
+}
+
+function expandButtonLabel() {
+  if (level === 5) {
+    return "Maximum level";
+  }
+  return "Expand ($" + level * 60 + ")";
+}
+
+function setPopupActionHint(button, hintText) {
+  if (!button) return;
+  const wrap = button.closest(".map-popup-action-wrap");
+  if (!wrap) return;
+  const hint = wrap.querySelector(".map-popup-action-hint");
+  if (!hint) return;
+  if (hintText) {
+    hint.textContent = hintText;
+    hint.removeAttribute("hidden");
+  } else {
+    hint.textContent = "";
+    hint.setAttribute("hidden", "");
+  }
+}
+
+function sharedActionDisabledHint() {
+  if (gameOver) return "Game over.";
+  if (sceneAnimating) return "Wait for this turn to finish.";
+  if (actionUsed) return "You already chose an action this turn.";
+  return "";
+}
+
+function expandDisabledHint() {
+  const expand = document.getElementById("expand");
+  if (!expand || !expand.disabled) return "";
+  const shared = sharedActionDisabledHint();
+  if (shared) return shared;
+  if (level >= 5) return "Data center is at maximum level.";
+  if (money < level * 60) return "Not enough money.";
+  const need = approvalRequiredToExpand(level);
+  if (approval <= need) {
+    return "Requires over " + need + "% community approval.";
+  }
+  return "";
+}
+
+function communityDisabledHint() {
+  const community = document.getElementById("community");
+  if (!community || !community.disabled) return "";
+  const shared = sharedActionDisabledHint();
+  if (shared) return shared;
+  if (money < 30) return "Not enough money.";
+  return "";
+}
+
+function coolingDisabledHint() {
+  const coolingBtn = document.getElementById("cooling");
+  if (!coolingBtn || !coolingBtn.disabled) return "";
+  const shared = sharedActionDisabledHint();
+  if (shared) return shared;
+  if (cooling) return "Cooling is already installed.";
+  if (money < 50) return "Not enough money.";
+  return "";
+}
+
+function appendPopupAction(box, buttonEl) {
+  const wrap = document.createElement("div");
+  wrap.className = "map-popup-action-wrap";
+  const hint = document.createElement("p");
+  hint.className = "map-popup-action-hint";
+  hint.setAttribute("hidden", "");
+  wrap.appendChild(buttonEl);
+  wrap.appendChild(hint);
+  box.appendChild(wrap);
+}
+
 function takeAction(action) {
   if (gameOver || actionUsed || sceneAnimating) return;
 
-  if (action === "expand" && level < 5 && money >= level * 60) {
+  if (
+    action === "expand" &&
+    level < 5 &&
+    money >= level * 60 &&
+    approval > approvalRequiredToExpand(level)
+  ) {
     money -= level * 60;
     level++;
     approval = Math.max(0, approval - 10);
   } else if (action === "community" && money >= 30) {
     money -= 30;
-    approval = Math.min(100, approval + 20);
+    approval = Math.min(100, approval + 10);
   } else if (action === "cooling" && !cooling && money >= 50) {
     money -= 50;
     cooling = true;
@@ -1624,6 +1854,8 @@ function takeAction(action) {
 function endTurn() {
   if (gameOver || sceneAnimating) return;
 
+  hideMapPopup();
+
   const income = Math.round(level * 45 * approval / 100) - 15;
   money += income;
 
@@ -1633,16 +1865,16 @@ function endTurn() {
 
   let message = "Turn " + turn + " complete. Net income: $" + income + ".";
 
-  if (money < 0 || water <= 0 || approval <= 0) {
-    if (money < 0) message = "You lost: your money ran out.";
-    else if (water <= 0) message = "You lost: the river ran dry.";
-    else message = "You lost: the community shut you down.";
+  if (money < 0 || water <= 0 || approval < 15) {
+    if (money < 0) message = "You lost! your money ran out.";
+    else if (water <= 0) message = "You lost! the river ran dry.";
+    else message = "You lost! the community shut you down.";
     gameOver = true;
-  } else if (level === 5 && approval >= 30 && water >= 20) {
-    message = "You won! Your data center reached level 5 while protecting the valley.";
+  } else if (level === 5 && approval >= 30 && water >= 30) {
+    message = "You won! You reached level 5 with enough approval and water to protect the valley.";
     gameOver = true;
   } else if (turn === 12) {
-    message = "You lost: the 12 turns are over.";
+    message = "You lost! the 12 turns are over.";
     gameOver = true;
   } else {
     turn++;
@@ -1669,25 +1901,35 @@ function setButtonsDisabled(disabled) {
 function refreshButtonStates() {
   const expand = document.getElementById("expand");
   if (expand) {
-    expand.textContent =
-      level === 5 ? "Maximum level" : "Expand ($" + level * 60 + ")";
+    setButtonLabel(expand, "expand", expandButtonLabel());
     expand.disabled =
-      gameOver || actionUsed || sceneAnimating || level === 5 || money < level * 60;
+      gameOver ||
+      actionUsed ||
+      sceneAnimating ||
+      level === 5 ||
+      money < level * 60 ||
+      approval <= approvalRequiredToExpand(level);
+    setPopupActionHint(expand, expandDisabledHint());
   }
 
   const community = document.getElementById("community");
   if (community) {
-    community.textContent = "Help community ($30)";
+    setButtonLabel(community, "community", "Help community ($30)");
     community.disabled =
       gameOver || actionUsed || sceneAnimating || money < 30;
+    setPopupActionHint(community, communityDisabledHint());
   }
 
   const coolingBtn = document.getElementById("cooling");
   if (coolingBtn) {
-    coolingBtn.textContent =
-      cooling ? "Cooling installed" : "Better cooling ($50)";
+    setButtonLabel(
+      coolingBtn,
+      "cooling",
+      cooling ? "Cooling installed" : "Better cooling ($50)"
+    );
     coolingBtn.disabled =
       gameOver || actionUsed || sceneAnimating || cooling || money < 50;
+    setPopupActionHint(coolingBtn, coolingDisabledHint());
   }
 
   document.getElementById("endTurn").disabled = gameOver || sceneAnimating;
@@ -1696,7 +1938,7 @@ function refreshButtonStates() {
 function updateScreen(message, refreshButtonStatesFlag) {
   document.getElementById("turnInfo").textContent = "Turn " + turn + "/12";
   document.getElementById("message").textContent = message;
-  updatePeopleMoods(approval);
+  updatePeopleMoods(shownApproval);
 
   if (!refreshButtonStatesFlag) return;
   refreshButtonStates();
