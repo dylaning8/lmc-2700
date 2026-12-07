@@ -688,8 +688,10 @@
     }
     .turn-feedback--end {
       pointer-events: auto;
-      max-width: min(92%, 480px);
+      width: 40vw;
+      max-width: 40vw;
       padding: 22px 28px;
+      box-sizing: border-box;
     }
     .turn-feedback--end .turn-feedback-headline {
       margin: 0 0 8px;
@@ -1130,12 +1132,29 @@ function hideTurnFeedback() {
   el.innerHTML = "";
 }
 
+function capitalizeFirstLetter(text) {
+  if (!text) return text;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function splitGameEndMessage(text) {
   if (text.indexOf("You won! ") === 0) {
-    return { headline: "You won!", detail: text.slice("You won! ".length) };
+    return {
+      headline: "You won!",
+      detail: capitalizeFirstLetter(text.slice("You won! ".length))
+    };
   }
   if (text.indexOf("You lost: ") === 0) {
-    return { headline: "You lost:", detail: text.slice("You lost: ".length) };
+    return {
+      headline: "You lost!",
+      detail: capitalizeFirstLetter(text.slice("You lost: ".length))
+    };
+  }
+  if (text.indexOf("You lost! ") === 0) {
+    return {
+      headline: "You lost!",
+      detail: capitalizeFirstLetter(text.slice("You lost! ".length))
+    };
   }
   return { headline: text, detail: "" };
 }
@@ -1847,15 +1866,15 @@ function endTurn() {
   let message = "Turn " + turn + " complete. Net income: $" + income + ".";
 
   if (money < 0 || water <= 0 || approval < 15) {
-    if (money < 0) message = "You lost: your money ran out.";
-    else if (water <= 0) message = "You lost: the river ran dry.";
-    else message = "You lost: the community shut you down.";
+    if (money < 0) message = "You lost! your money ran out.";
+    else if (water <= 0) message = "You lost! the river ran dry.";
+    else message = "You lost! the community shut you down.";
     gameOver = true;
   } else if (level === 5 && approval >= 30 && water >= 30) {
     message = "You won! You reached level 5 with enough approval and water to protect the valley.";
     gameOver = true;
   } else if (turn === 12) {
-    message = "You lost: the 12 turns are over.";
+    message = "You lost! the 12 turns are over.";
     gameOver = true;
   } else {
     turn++;
