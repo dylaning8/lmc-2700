@@ -1679,10 +1679,33 @@ function startGame() {
   updateScreen("", true);
 }
 
+/* Approval must be above this % to expand from current level (lvl 2: >55 … lvl 5: >40). */
+function approvalRequiredToExpand(currentLevel) {
+  const targetLevel = currentLevel + 1;
+  return 65 - targetLevel * 5;
+}
+
+function expandButtonLabel() {
+  if (level === 5) {
+    return "Maximum level";
+  }
+  const need = approvalRequiredToExpand(level);
+  let text = "Expand ($" + level * 60 + ")";
+  if (approval <= need) {
+    text += " — need >" + need + "% approval";
+  }
+  return text;
+}
+
 function takeAction(action) {
   if (gameOver || actionUsed || sceneAnimating) return;
 
-  if (action === "expand" && level < 5 && money >= level * 60) {
+  if (
+    action === "expand" &&
+    level < 5 &&
+    money >= level * 60 &&
+    approval > approvalRequiredToExpand(level)
+  ) {
     money -= level * 60;
     level++;
     approval = Math.max(0, approval - 10);
