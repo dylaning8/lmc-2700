@@ -1815,7 +1815,7 @@ function endTurn() {
 
   let message = "Turn " + turn + " complete. Net income: $" + income + ".";
 
-  if (money < 0 || water <= 0 || approval < 10) {
+  if (money < 0 || water <= 0 || approval < 15) {
     if (money < 0) message = "You lost: your money ran out.";
     else if (water <= 0) message = "You lost: the river ran dry.";
     else message = "You lost: the community shut you down.";
