@@ -4197,7 +4197,20 @@ function positionMapPopup(anchorEl, clickEvent) {
   const scene = document.querySelector(".game-scene");
   const sceneBox = scene.getBoundingClientRect();
   const anchor = anchorEl.getBoundingClientRect();
+  const edge = 12;
   showMapPopup();
+
+  if (mapPopupKind === "datacenter") {
+    const popupW = popup.offsetWidth;
+    const popupH = popup.offsetHeight;
+    let left = anchor.left - sceneBox.left;
+    let top = anchor.top - sceneBox.top - popupH - edge;
+    left = Math.max(edge, Math.min(left, sceneBox.width - popupW - edge));
+    top = Math.max(edge, Math.min(top, sceneBox.height - popupH - edge));
+    popup.style.left = left + "px";
+    popup.style.top = top + "px";
+    return;
+  }
 
   let left;
   let top;
@@ -4226,13 +4239,6 @@ function positionMapPopup(anchorEl, clickEvent) {
   }
   if (top > maxTop) {
     top = Math.max(8, maxTop);
-    popup.style.top = top + "px";
-  }
-  if (mapPopupKind === "datacenter") {
-    const lift = 44;
-    top = Math.max(8, top - lift);
-    const fittedTop = sceneBox.height - popup.offsetHeight - 8;
-    if (top > fittedTop) top = Math.max(8, fittedTop);
     popup.style.top = top + "px";
   }
 }
