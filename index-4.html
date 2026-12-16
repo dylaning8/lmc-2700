@@ -340,6 +340,98 @@
       width: 1.953125%;
       aspect-ratio: 25 / 69;
       height: auto;
+      overflow: visible;
+      z-index: 1;
+    }
+    .map-person.has-speech {
+      z-index: 8;
+    }
+    .person-speech-bubble {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: max-content;
+      max-width: min(240px, 30vw);
+      padding: 0.45em 0.55em;
+      background: #fffef8;
+      color: #202c0b;
+      font-family: "Pontano Sans", sans-serif;
+      font-size: clamp(10px, 1.05vw, 13px);
+      line-height: 1.3;
+      border-radius: 10px;
+      border: 1.5px solid #202c0b;
+      box-shadow: 0 3px 8px rgba(32, 44, 11, 0.18);
+      z-index: 20;
+      pointer-events: none;
+      text-align: center;
+      white-space: normal;
+    }
+    .person-speech-bubble::after,
+    .person-speech-bubble::before {
+      content: "";
+      position: absolute;
+      border-style: solid;
+    }
+    .person-speech-bubble::before { z-index: 1; }
+    /* Above — tail points down to the walker */
+    .person-speech-bubble--above::after {
+      left: var(--bubble-tail-x, 50%);
+      bottom: -7px;
+      transform: translateX(-50%);
+      border-width: 7px 6px 0 6px;
+      border-color: #202c0b transparent transparent transparent;
+    }
+    .person-speech-bubble--above::before {
+      left: var(--bubble-tail-x, 50%);
+      bottom: -5px;
+      transform: translateX(-50%);
+      border-width: 5px 4px 0 4px;
+      border-color: #fffef8 transparent transparent transparent;
+    }
+  /* Below — tail points up */
+    .person-speech-bubble--below::after {
+      left: var(--bubble-tail-x, 50%);
+      top: -7px;
+      transform: translateX(-50%);
+      border-width: 0 6px 7px 6px;
+      border-color: transparent transparent #202c0b transparent;
+    }
+    .person-speech-bubble--below::before {
+      left: var(--bubble-tail-x, 50%);
+      top: -5px;
+      transform: translateX(-50%);
+      border-width: 0 4px 5px 4px;
+      border-color: transparent transparent #fffef8 transparent;
+    }
+    /* Right — tail points left */
+    .person-speech-bubble--right::after {
+      left: -7px;
+      top: var(--bubble-tail-y, 50%);
+      transform: translateY(-50%);
+      border-width: 6px 7px 6px 0;
+      border-color: transparent #202c0b transparent transparent;
+    }
+    .person-speech-bubble--right::before {
+      left: -5px;
+      top: var(--bubble-tail-y, 50%);
+      transform: translateY(-50%);
+      border-width: 4px 5px 4px 0;
+      border-color: transparent #fffef8 transparent transparent;
+    }
+    /* Left — tail points right */
+    .person-speech-bubble--left::after {
+      right: -7px;
+      top: var(--bubble-tail-y, 50%);
+      transform: translateY(-50%);
+      border-width: 6px 0 6px 7px;
+      border-color: transparent transparent transparent #202c0b;
+    }
+    .person-speech-bubble--left::before {
+      right: -5px;
+      top: var(--bubble-tail-y, 50%);
+      transform: translateY(-50%);
+      border-width: 4px 0 4px 5px;
+      border-color: transparent transparent transparent #fffef8;
     }
     .map-person .person-body {
       position: absolute;
@@ -745,6 +837,9 @@
 #gameScreen .stat-meter > span { display: block; height: 100%; width: 100%; background: var(--water); transition: width 180ms; }
 #gameScreen .approval .stat-meter > span { background: #79945e; }
 #gameScreen .money-note { color: #97a08f; font-size: 9px; line-height: 1; }
+#gameScreen .game-map-frame { position: relative; width: 100%; }
+#gameScreen .speech-bubble-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: visible; }
+#gameScreen .speech-bubble-layer .person-speech-bubble { z-index: 1; }
 #gameScreen .game-scene { position: relative; width: 100%; height: clamp(430px, calc(100vh - 252px), 760px); height: clamp(430px, calc(100svh - 252px), 760px); overflow: hidden; border-radius: 24px; background: #bde773; border: 1px solid #c7d5b7; box-shadow: 0 14px 34px #33523116, inset 0 0 0 6px #ffffff24; }
 #gameScreen .terrain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #gameScreen .scene-caption { position: absolute; left: 25px; top: 24px; z-index: 2; color: #5e7957; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 2px; pointer-events: none; }
@@ -810,7 +905,8 @@ body:not(.title-visible):not(.intro-visible) main { display: block; height: auto
 #gameScreen .map-tree img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
 #gameScreen .community-house { pointer-events:none; }
 #gameScreen .people-layer { z-index:4; }
-#gameScreen .map-person { transform:translate(-50%, -100%); width:0.65%; aspect-ratio:25/69; height:auto; }
+#gameScreen .map-person { transform:translate(-50%, -100%); width:0.65%; aspect-ratio:25/69; height:auto; overflow:visible; }
+#gameScreen .map-person.has-speech { z-index:12; }
 #gameScreen .map-person .person-mouth { border-width:1px !important; }
 #gameScreen .map-object { pointer-events:auto; }
 #gameScreen .map-object > * { pointer-events:none; }
@@ -898,6 +994,9 @@ body:not(.title-visible):not(.intro-visible) main { display: block; height: auto
       overflow: hidden; background: #bde773;
     }
     #gameScreen[hidden] { display: none; }
+    #gameScreen .game-map-frame {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+    }
     #gameScreen .game-scene {
       position: absolute; inset: 0; z-index: auto; width: 100%; height: 100%;
       min-height: 0; max-height: none; aspect-ratio: auto; margin: 0;
@@ -1664,6 +1763,7 @@ body:not(.title-visible):not(.intro-visible) main { display: block; height: auto
         </div>
       </div>
     </header>
+    <div class="game-map-frame" id="gameMapFrame">
     <div class="game-scene" id="mapScene">
       <div class="map-note"><div class="eyebrow">The objective</div><p>Reach 80 MW (level 8) by quarter 24.<br>The final expansion wins immediately.</p></div>
       <div id="peopleLayer" class="people-layer" aria-hidden="true"></div>
@@ -1720,6 +1820,8 @@ body:not(.title-visible):not(.intro-visible) main { display: block; height: auto
         <div id="mapPopupRows"></div>
         <div id="mapPopupActions" class="map-popup-actions" hidden></div>
       </div>
+    </div>
+    <div id="speechBubbleLayer" class="speech-bubble-layer" aria-hidden="true"></div>
     </div>
     <footer class="control-bar">
       <div class="status-copy">
@@ -3382,30 +3484,352 @@ const PEOPLE_COUNT = 14;
 const peopleRoster = [];
 let peopleWanderActive = false;
 let peopleLastFrame = null;
-const PEOPLE_ROUTE = [[940, 174], [1035, 174], [1035, 215], [1047, 215], [1047, 420], [1260, 420], [1260, 78], [1090, 78], [1090, 139], [1054, 139], [1054, 174]];
-const PEOPLE_ROUTE_LENGTH = PEOPLE_ROUTE.reduce(function (total, p, index) {
-  const q = PEOPLE_ROUTE[(index + 1) % PEOPLE_ROUTE.length];
-  return total + Math.hypot(q[0] - p[0], q[1] - p[1]);
+
+const SPEECH_BUBBLE_MS = 7000;
+const SPEECH_COOLDOWN_MS = 7000;
+const MAX_SPEECH_BUBBLES = 2;
+
+const SPEECH_QUOTES_MID = [
+  "That humming never stops, even at night.",
+  "I miss how quiet this neighborhood used to be.",
+  "It's hard to enjoy a quiet evening anymore.",
+  "They're using so much water. What happens when we run low?",
+  "I'm worried about having enough water during the summer.",
+  "Our community needs that water, too.",
+  "Why does their business get priority over our needs?",
+  "My electricity bill keeps going up. What's going on?",
+  "Why should we pay more for their expansion?",
+  "I can't keep up with these rising utility bills.",
+  "Is all that diesel exhaust safe to breathe?",
+  "My asthma has been bothering me lately.",
+  "What are we breathing when those backup generators turn on?",
+  "I worry about the air quality around our homes.",
+  "Will anyone monitor the air around our neighborhood?"
+];
+
+const SPEECH_QUOTES_LOW = [
+  "I can't remember the last time this neighborhood was quiet.",
+  "The constant noise is driving me crazy.",
+  "I can't even enjoy sitting outside anymore.",
+  "We're being told to conserve water while they use millions of gallons.",
+  "What happens to our water supply when there's a drought?",
+  "Why is a data center using water that our families need?",
+  "I'm starting to worry about our community's water supply.",
+  "My electricity bill has become unaffordable.",
+  "Why are residents paying for the power they need?",
+  "I can barely afford to keep the lights on.",
+  "My asthma has been getting worse, and I'm worried.",
+  "How much diesel exhaust are we breathing?",
+  "Why aren't there more air quality checks near our homes?",
+  "I don't feel comfortable letting my kids play outside."
+];
+
+let speechNextSpawnAt = 0;
+let speechSchedulerActive = false;
+let lastSpeechApprovalTier = null;
+
+function speechQuotePool(approvalValue) {
+  if (approvalValue < 50) return SPEECH_QUOTES_LOW;
+  if (approvalValue <= 90) return SPEECH_QUOTES_MID;
+  return null;
+}
+
+function speechApprovalTier(approvalValue) {
+  const pool = speechQuotePool(approvalValue);
+  if (pool === SPEECH_QUOTES_LOW) return "low";
+  if (pool) return "mid";
+  return "none";
+}
+
+function countActiveSpeechBubbles() {
+  let n = 0;
+  for (let i = 0; i < peopleRoster.length; i++) {
+    if (peopleRoster[i].speechBubble) n++;
+  }
+  return n;
+}
+
+function getSpeechBubbleLayer() {
+  return document.getElementById("speechBubbleLayer");
+}
+
+function dismissSpeechBubble(person) {
+  if (!person.speechBubble) return;
+  person.speechBubble.remove();
+  person.speechBubble = null;
+  person.el.classList.remove("has-speech");
+}
+
+const SPEECH_BUBBLE_PAD = 10;
+const SPEECH_BUBBLE_GAP = 8;
+const SPEECH_BUBBLE_PLACEMENTS = ["above", "below", "right", "left"];
+
+function speechBubbleOverflow(rect, layerRect, pad) {
+  return (
+    Math.max(0, layerRect.left + pad - rect.left) +
+    Math.max(0, rect.right - (layerRect.right - pad)) +
+    Math.max(0, layerRect.top + pad - rect.top) +
+    Math.max(0, rect.bottom - (layerRect.bottom - pad))
+  );
+}
+
+function layoutSpeechBubblePlacement(bubble, placement, coords, gap) {
+  const centerX = coords.centerX;
+  const topY = coords.topY;
+  const bottomY = coords.bottomY;
+  const midY = coords.midY;
+  const leftX = coords.leftX;
+  const rightX = coords.rightX;
+
+  bubble.className = "person-speech-bubble person-speech-bubble--" + placement;
+  bubble.style.removeProperty("--bubble-tail-x");
+  bubble.style.removeProperty("--bubble-tail-y");
+
+  if (placement === "above") {
+    bubble.style.left = centerX + "px";
+    bubble.style.top = (topY - gap) + "px";
+    bubble.style.transform = "translate(-50%, -100%)";
+    return;
+  }
+  if (placement === "below") {
+    bubble.style.left = centerX + "px";
+    bubble.style.top = (bottomY + gap) + "px";
+    bubble.style.transform = "translate(-50%, 0)";
+    return;
+  }
+  if (placement === "right") {
+    bubble.style.left = (rightX + gap) + "px";
+    bubble.style.top = midY + "px";
+    bubble.style.transform = "translate(0, -50%)";
+    return;
+  }
+  bubble.style.left = (leftX - gap) + "px";
+  bubble.style.top = midY + "px";
+  bubble.style.transform = "translate(-100%, -50%)";
+}
+
+function alignSpeechBubbleTail(bubble, placement, personRect, layerRect) {
+  const bubbleRect = bubble.getBoundingClientRect();
+  const personCenterX = personRect.left + personRect.width / 2;
+  const personCenterY = personRect.top + personRect.height / 2;
+
+  if (placement === "above" || placement === "below") {
+    let tailX = personCenterX - bubbleRect.left;
+    tailX = Math.max(14, Math.min(bubbleRect.width - 14, tailX));
+    bubble.style.setProperty("--bubble-tail-x", tailX + "px");
+    return;
+  }
+  let tailY = personCenterY - bubbleRect.top;
+  tailY = Math.max(14, Math.min(bubbleRect.height - 14, tailY));
+  bubble.style.setProperty("--bubble-tail-y", tailY + "px");
+}
+
+function nudgeSpeechBubbleIntoView(bubble, layerRect, pad) {
+  let rect = bubble.getBoundingClientRect();
+  let shiftX = 0;
+  let shiftY = 0;
+  if (rect.left < layerRect.left + pad) {
+    shiftX = layerRect.left + pad - rect.left;
+  } else if (rect.right > layerRect.right - pad) {
+    shiftX = layerRect.right - pad - rect.right;
+  }
+  if (rect.top < layerRect.top + pad) {
+    shiftY = layerRect.top + pad - rect.top;
+  } else if (rect.bottom > layerRect.bottom - pad) {
+    shiftY = layerRect.bottom - pad - rect.bottom;
+  }
+  if (!shiftX && !shiftY) return;
+
+  const transform = bubble.style.transform || "";
+  if (transform.indexOf("translate(-50%, -100%)") !== -1) {
+    bubble.style.transform = "translate(calc(-50% + " + shiftX + "px), calc(-100% + " + shiftY + "px))";
+  } else if (transform.indexOf("translate(-50%, 0)") !== -1) {
+    bubble.style.transform = "translate(calc(-50% + " + shiftX + "px), " + shiftY + "px)";
+  } else if (transform.indexOf("translate(0, -50%)") !== -1) {
+    bubble.style.transform = "translate(" + shiftX + "px, calc(-50% + " + shiftY + "px))";
+  } else {
+    bubble.style.transform = "translate(calc(-100% + " + shiftX + "px), calc(-50% + " + shiftY + "px))";
+  }
+}
+
+function updateSpeechBubblePosition(person) {
+  const bubble = person.speechBubble;
+  const layer = getSpeechBubbleLayer();
+  if (!bubble || !layer || document.getElementById("gameScreen").hidden) return;
+
+  const personRect = person.el.getBoundingClientRect();
+  const layerRect = layer.getBoundingClientRect();
+  if (!personRect.width || !layerRect.width) return;
+
+  const pad = SPEECH_BUBBLE_PAD;
+  const gap = SPEECH_BUBBLE_GAP;
+  const coords = {
+    centerX: personRect.left + personRect.width / 2 - layerRect.left,
+    topY: personRect.top - layerRect.top,
+    bottomY: personRect.bottom - layerRect.top,
+    midY: personRect.top + personRect.height / 2 - layerRect.top,
+    leftX: personRect.left - layerRect.left,
+    rightX: personRect.right - layerRect.left
+  };
+
+  let bestPlacement = SPEECH_BUBBLE_PLACEMENTS[0];
+  let bestOverflow = Infinity;
+  for (let i = 0; i < SPEECH_BUBBLE_PLACEMENTS.length; i++) {
+    const placement = SPEECH_BUBBLE_PLACEMENTS[i];
+    layoutSpeechBubblePlacement(bubble, placement, coords, gap);
+    nudgeSpeechBubbleIntoView(bubble, layerRect, pad);
+    const overflow = speechBubbleOverflow(bubble.getBoundingClientRect(), layerRect, pad);
+    if (overflow < bestOverflow) {
+      bestOverflow = overflow;
+      bestPlacement = placement;
+    }
+  }
+
+  layoutSpeechBubblePlacement(bubble, bestPlacement, coords, gap);
+  nudgeSpeechBubbleIntoView(bubble, layerRect, pad);
+  alignSpeechBubbleTail(bubble, bestPlacement, personRect, layerRect);
+}
+
+function updateAllSpeechBubblePositions() {
+  for (let i = 0; i < peopleRoster.length; i++) {
+    if (peopleRoster[i].speechBubble) updateSpeechBubblePosition(peopleRoster[i]);
+  }
+}
+
+function clearAllSpeechBubbles() {
+  for (let i = 0; i < peopleRoster.length; i++) {
+    dismissSpeechBubble(peopleRoster[i]);
+  }
+  speechNextSpawnAt = 0;
+  lastSpeechApprovalTier = null;
+}
+
+function pickSpeechPerson() {
+  const candidates = [];
+  for (let i = 0; i < peopleRoster.length; i++) {
+    if (!peopleRoster[i].speechBubble) candidates.push(peopleRoster[i]);
+  }
+  if (!candidates.length) return null;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function pickSpeechLine(pool) {
+  if (!pool.length) return "";
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function showSpeechBubble(person, text) {
+  if (!text) return;
+  const layer = getSpeechBubbleLayer();
+  if (!layer) return;
+  dismissSpeechBubble(person);
+  const bubble = document.createElement("div");
+  bubble.className = "person-speech-bubble";
+  bubble.textContent = text;
+  layer.appendChild(bubble);
+  person.speechBubble = bubble;
+  person.el.classList.add("has-speech");
+  updateSpeechBubblePosition(person);
+  window.setTimeout(function () {
+    if (person.speechBubble === bubble) dismissSpeechBubble(person);
+  }, SPEECH_BUBBLE_MS);
+}
+
+function tickSpeechBubbles() {
+  const gameOn = !document.getElementById("gameScreen").hidden;
+  if (!gameOn || gameOver) {
+    requestAnimationFrame(tickSpeechBubbles);
+    return;
+  }
+
+  const pool = speechQuotePool(approval);
+  const tier = speechApprovalTier(approval);
+  if (tier !== lastSpeechApprovalTier) {
+    clearAllSpeechBubbles();
+    lastSpeechApprovalTier = tier;
+  }
+
+  const now = performance.now();
+  if (
+    pool &&
+    countActiveSpeechBubbles() < MAX_SPEECH_BUBBLES &&
+    now >= speechNextSpawnAt
+  ) {
+    const person = pickSpeechPerson();
+    if (person) {
+      showSpeechBubble(person, pickSpeechLine(pool));
+      speechNextSpawnAt = now + SPEECH_COOLDOWN_MS;
+    }
+  }
+
+  requestAnimationFrame(tickSpeechBubbles);
+}
+
+function ensureSpeechScheduler() {
+  if (speechSchedulerActive) return;
+  speechSchedulerActive = true;
+  requestAnimationFrame(tickSpeechBubbles);
+}
+// #communityObject placement on the 1280×832 map — inner sidewalk inset for walkers.
+const HOMES_ON_MAP = {
+  left: 0.7265625 * MAP_W,
+  top: 0.01802885 * MAP_H,
+  width: 0.2515625 * MAP_W,
+  height: 0.46875 * MAP_H
+};
+
+function buildHomesInnerEdgeRoute() {
+  const inset = { left: 44, top: 62, right: 40, bottom: 30 };
+  const xMin = HOMES_ON_MAP.left + inset.left;
+  const xMax = HOMES_ON_MAP.left + HOMES_ON_MAP.width - inset.right;
+  const yMin = HOMES_ON_MAP.top + inset.top;
+  const yMax = HOMES_ON_MAP.top + HOMES_ON_MAP.height - inset.bottom;
+  return [
+    [xMin, yMax],
+    [xMax, yMax],
+    [xMax, yMin],
+    [xMin, yMin],
+    [xMin, yMax]
+  ];
+}
+
+const PEOPLE_ROUTE = buildHomesInnerEdgeRoute();
+
+function peopleRouteSegmentLength(fromIndex, toIndex) {
+  const p = PEOPLE_ROUTE[fromIndex];
+  const q = PEOPLE_ROUTE[toIndex];
+  return Math.hypot(q[0] - p[0], q[1] - p[1]);
+}
+
+const PEOPLE_ROUTE_LENGTH = PEOPLE_ROUTE.slice(0, -1).reduce(function (total, p, index) {
+  return total + peopleRouteSegmentLength(index, index + 1);
 }, 0);
 
+function clampPeopleDistance(distance) {
+  return Math.max(0, Math.min(PEOPLE_ROUTE_LENGTH, distance));
+}
+
 function pointOnPeopleRoute(distance) {
-  let remaining = ((distance % PEOPLE_ROUTE_LENGTH) + PEOPLE_ROUTE_LENGTH) % PEOPLE_ROUTE_LENGTH;
-  for (let i = 0; i < PEOPLE_ROUTE.length; i++) {
-    const p = PEOPLE_ROUTE[i], q = PEOPLE_ROUTE[(i + 1) % PEOPLE_ROUTE.length];
-    const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  let remaining = clampPeopleDistance(distance);
+  for (let i = 0; i < PEOPLE_ROUTE.length - 1; i++) {
+    const length = peopleRouteSegmentLength(i, i + 1);
     if (remaining <= length) {
       const t = length ? remaining / length : 0;
-      return { x:lerp(p[0], q[0], t), y:lerp(p[1], q[1], t) };
+      const p = PEOPLE_ROUTE[i];
+      const q = PEOPLE_ROUTE[i + 1];
+      return { x: lerp(p[0], q[0], t), y: lerp(p[1], q[1], t) };
     }
     remaining -= length;
   }
-  return { x:PEOPLE_ROUTE[0][0], y:PEOPLE_ROUTE[0][1] };
+  const end = PEOPLE_ROUTE[PEOPLE_ROUTE.length - 1];
+  return { x: end[0], y: end[1] };
 }
 
 function sizePeopleForMap() {
   const scene = document.querySelector(".game-scene").getBoundingClientRect();
   const width = Math.max(1, Math.min(scene.width / MAP_W * 9, scene.height / MAP_H * 9));
   for (const person of peopleRoster) person.el.style.width = width + "px";
+  updateAllSpeechBubblePositions();
 }
 
 
@@ -3519,8 +3943,16 @@ function tickPeopleWander(now) {
   if (!document.getElementById("gameScreen").hidden) {
     for (const person of peopleRoster) {
       person.distance += person.speed * person.direction * dt;
+      if (person.distance <= 0) {
+        person.distance = 0;
+        person.direction = 1;
+      } else if (person.distance >= PEOPLE_ROUTE_LENGTH) {
+        person.distance = PEOPLE_ROUTE_LENGTH;
+        person.direction = -1;
+      }
       applyPersonPosition(person);
     }
+    updateAllSpeechBubblePositions();
   }
   requestAnimationFrame(tickPeopleWander);
 }
@@ -3537,9 +3969,9 @@ function setupPeople() {
     applyPersonFace(el, shownApproval);
     const walker = {
       el:el,
-      distance:i / PEOPLE_COUNT * PEOPLE_ROUTE_LENGTH,
+      distance:(i / PEOPLE_COUNT) * PEOPLE_ROUTE_LENGTH,
       speed:9 + Math.random() * 5,
-      direction:i % 3 === 0 ? -1 : 1
+      direction:i % 2 === 0 ? 1 : -1
     };
     peopleRoster.push(walker);
     applyPersonPosition(walker);
@@ -3550,6 +3982,7 @@ function setupPeople() {
     peopleWanderActive = true;
     requestAnimationFrame(tickPeopleWander);
   }
+  ensureSpeechScheduler();
 }
 
 function waterArtLevel(water) {
@@ -3764,7 +4197,20 @@ function positionMapPopup(anchorEl, clickEvent) {
   const scene = document.querySelector(".game-scene");
   const sceneBox = scene.getBoundingClientRect();
   const anchor = anchorEl.getBoundingClientRect();
+  const edge = 12;
   showMapPopup();
+
+  if (mapPopupKind === "datacenter") {
+    const popupW = popup.offsetWidth;
+    const popupH = popup.offsetHeight;
+    let left = anchor.left - sceneBox.left;
+    let top = anchor.top - sceneBox.top - popupH - edge;
+    left = Math.max(edge, Math.min(left, sceneBox.width - popupW - edge));
+    top = Math.max(edge, Math.min(top, sceneBox.height - popupH - edge));
+    popup.style.left = left + "px";
+    popup.style.top = top + "px";
+    return;
+  }
 
   let left;
   let top;
@@ -3792,7 +4238,8 @@ function positionMapPopup(anchorEl, clickEvent) {
     popup.style.left = left + "px";
   }
   if (top > maxTop) {
-    popup.style.top = Math.max(8, maxTop) + "px";
+    top = Math.max(8, maxTop);
+    popup.style.top = top + "px";
   }
 }
 
@@ -4284,6 +4731,8 @@ function startGame(fromTransition) {
   shownLevel = 1;
   shownApproval = 80;
   completedWeeks = 0;
+  clearAllSpeechBubbles();
+  lastSpeechApprovalTier = speechApprovalTier(approval);
   hideMapPopup();
   hideTurnFeedback();
   updateWeekDisplay(completedWeeks);
@@ -5531,6 +5980,7 @@ function resetModifiersForRun() {
 function endRun(message, endingKey) {
   if (gameOver) return;
   closeTutorial({ restoreFocus: false });
+  clearAllSpeechBubbles();
   gameOver = true;
   gameRunId++;
   stopTurnAnimation();
