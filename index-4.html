@@ -960,6 +960,9 @@ body:not(.title-visible):not(.intro-visible) main { display: block; height: auto
       overflow: hidden; background: #bde773;
     }
     #gameScreen[hidden] { display: none; }
+    #gameScreen .game-map-frame {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+    }
     #gameScreen .game-scene {
       position: absolute; inset: 0; z-index: auto; width: 100%; height: 100%;
       min-height: 0; max-height: none; aspect-ratio: auto; margin: 0;
