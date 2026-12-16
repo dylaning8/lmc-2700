@@ -3652,29 +3652,59 @@ function ensureSpeechScheduler() {
   speechSchedulerActive = true;
   requestAnimationFrame(tickSpeechBubbles);
 }
-// Loop through the village, then along the bottom and west side of #communityObject
-// (avoid the top at y≈78 and right at x≈1260).
-const PEOPLE_ROUTE = [
-  [940, 174], [1035, 174], [1035, 215], [1047, 215],
-  [1047, 432], [912, 432], [912, 210], [1054, 210], [1054, 174]
-];
-const PEOPLE_ROUTE_LENGTH = PEOPLE_ROUTE.reduce(function (total, p, index) {
-  const q = PEOPLE_ROUTE[(index + 1) % PEOPLE_ROUTE.length];
-  return total + Math.hypot(q[0] - p[0], q[1] - p[1]);
+// #communityObject placement on the 1280×832 map — inner sidewalk inset for walkers.
+const HOMES_ON_MAP = {
+  left: 0.7265625 * MAP_W,
+  top: 0.01802885 * MAP_H,
+  width: 0.2515625 * MAP_W,
+  height: 0.46875 * MAP_H
+};
+
+function buildHomesInnerEdgeRoute() {
+  const inset = { left: 44, top: 62, right: 40, bottom: 30 };
+  const xMin = HOMES_ON_MAP.left + inset.left;
+  const xMax = HOMES_ON_MAP.left + HOMES_ON_MAP.width - inset.right;
+  const yMin = HOMES_ON_MAP.top + inset.top;
+  const yMax = HOMES_ON_MAP.top + HOMES_ON_MAP.height - inset.bottom;
+  return [
+    [xMin, yMax],
+    [xMax, yMax],
+    [xMax, yMin],
+    [xMin, yMin],
+    [xMin, yMax]
+  ];
+}
+
+const PEOPLE_ROUTE = buildHomesInnerEdgeRoute();
+
+function peopleRouteSegmentLength(fromIndex, toIndex) {
+  const p = PEOPLE_ROUTE[fromIndex];
+  const q = PEOPLE_ROUTE[toIndex];
+  return Math.hypot(q[0] - p[0], q[1] - p[1]);
+}
+
+const PEOPLE_ROUTE_LENGTH = PEOPLE_ROUTE.slice(0, -1).reduce(function (total, p, index) {
+  return total + peopleRouteSegmentLength(index, index + 1);
 }, 0);
 
+function clampPeopleDistance(distance) {
+  return Math.max(0, Math.min(PEOPLE_ROUTE_LENGTH, distance));
+}
+
 function pointOnPeopleRoute(distance) {
-  let remaining = ((distance % PEOPLE_ROUTE_LENGTH) + PEOPLE_ROUTE_LENGTH) % PEOPLE_ROUTE_LENGTH;
-  for (let i = 0; i < PEOPLE_ROUTE.length; i++) {
-    const p = PEOPLE_ROUTE[i], q = PEOPLE_ROUTE[(i + 1) % PEOPLE_ROUTE.length];
-    const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  let remaining = clampPeopleDistance(distance);
+  for (let i = 0; i < PEOPLE_ROUTE.length - 1; i++) {
+    const length = peopleRouteSegmentLength(i, i + 1);
     if (remaining <= length) {
       const t = length ? remaining / length : 0;
-      return { x:lerp(p[0], q[0], t), y:lerp(p[1], q[1], t) };
+      const p = PEOPLE_ROUTE[i];
+      const q = PEOPLE_ROUTE[i + 1];
+      return { x: lerp(p[0], q[0], t), y: lerp(p[1], q[1], t) };
     }
     remaining -= length;
   }
-  return { x:PEOPLE_ROUTE[0][0], y:PEOPLE_ROUTE[0][1] };
+  const end = PEOPLE_ROUTE[PEOPLE_ROUTE.length - 1];
+  return { x: end[0], y: end[1] };
 }
 
 function sizePeopleForMap() {
@@ -3795,6 +3825,13 @@ function tickPeopleWander(now) {
   if (!document.getElementById("gameScreen").hidden) {
     for (const person of peopleRoster) {
       person.distance += person.speed * person.direction * dt;
+      if (person.distance <= 0) {
+        person.distance = 0;
+        person.direction = 1;
+      } else if (person.distance >= PEOPLE_ROUTE_LENGTH) {
+        person.distance = PEOPLE_ROUTE_LENGTH;
+        person.direction = -1;
+      }
       applyPersonPosition(person);
     }
     updateAllSpeechBubblePositions();
@@ -3814,9 +3851,9 @@ function setupPeople() {
     applyPersonFace(el, shownApproval);
     const walker = {
       el:el,
-      distance:i / PEOPLE_COUNT * PEOPLE_ROUTE_LENGTH,
+      distance:(i / PEOPLE_COUNT) * PEOPLE_ROUTE_LENGTH,
       speed:9 + Math.random() * 5,
-      direction:i % 3 === 0 ? -1 : 1
+      direction:i % 2 === 0 ? 1 : -1
     };
     peopleRoster.push(walker);
     applyPersonPosition(walker);
