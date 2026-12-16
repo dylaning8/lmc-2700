@@ -4225,7 +4225,15 @@ function positionMapPopup(anchorEl, clickEvent) {
     popup.style.left = left + "px";
   }
   if (top > maxTop) {
-    popup.style.top = Math.max(8, maxTop) + "px";
+    top = Math.max(8, maxTop);
+    popup.style.top = top + "px";
+  }
+  if (mapPopupKind === "datacenter") {
+    const lift = 44;
+    top = Math.max(8, top - lift);
+    const fittedTop = sceneBox.height - popup.offsetHeight - 8;
+    if (top > fittedTop) top = Math.max(8, fittedTop);
+    popup.style.top = top + "px";
   }
 }
 
