@@ -348,11 +348,10 @@
     }
     .person-speech-bubble {
       position: absolute;
-      left: 50%;
-      bottom: calc(100% + 8px);
-      transform: translateX(-50%);
+      left: 0;
+      top: 0;
       width: max-content;
-      max-width: min(260px, 34vw);
+      max-width: min(240px, 30vw);
       padding: 0.45em 0.55em;
       background: #fffef8;
       color: #202c0b;
@@ -387,6 +386,18 @@
       border-style: solid;
       border-color: #fffef8 transparent transparent transparent;
       z-index: 1;
+    }
+    .person-speech-bubble--below::after {
+      bottom: auto;
+      top: -7px;
+      border-width: 0 6px 7px 6px;
+      border-color: transparent transparent #202c0b transparent;
+    }
+    .person-speech-bubble--below::before {
+      bottom: auto;
+      top: -5px;
+      border-width: 0 4px 5px 4px;
+      border-color: transparent transparent #fffef8 transparent;
     }
     .map-person .person-body {
       position: absolute;
@@ -792,6 +803,9 @@
 #gameScreen .stat-meter > span { display: block; height: 100%; width: 100%; background: var(--water); transition: width 180ms; }
 #gameScreen .approval .stat-meter > span { background: #79945e; }
 #gameScreen .money-note { color: #97a08f; font-size: 9px; line-height: 1; }
+#gameScreen .game-map-frame { position: relative; width: 100%; }
+#gameScreen .speech-bubble-layer { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: visible; }
+#gameScreen .speech-bubble-layer .person-speech-bubble { z-index: 1; }
 #gameScreen .game-scene { position: relative; width: 100%; height: clamp(430px, calc(100vh - 252px), 760px); height: clamp(430px, calc(100svh - 252px), 760px); overflow: hidden; border-radius: 24px; background: #bde773; border: 1px solid #c7d5b7; box-shadow: 0 14px 34px #33523116, inset 0 0 0 6px #ffffff24; }
 #gameScreen .terrain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #gameScreen .scene-caption { position: absolute; left: 25px; top: 24px; z-index: 2; color: #5e7957; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: 2px; pointer-events: none; }
@@ -1712,6 +1726,7 @@ body:not(.title-visible):not(.intro-visible) main { display: block; height: auto
         </div>
       </div>
     </header>
+    <div class="game-map-frame" id="gameMapFrame">
     <div class="game-scene" id="mapScene">
       <div class="map-note"><div class="eyebrow">The objective</div><p>Reach 80 MW (level 8) by quarter 24.<br>The final expansion wins immediately.</p></div>
       <div id="peopleLayer" class="people-layer" aria-hidden="true"></div>
@@ -1768,6 +1783,8 @@ body:not(.title-visible):not(.intro-visible) main { display: block; height: auto
         <div id="mapPopupRows"></div>
         <div id="mapPopupActions" class="map-popup-actions" hidden></div>
       </div>
+    </div>
+    <div id="speechBubbleLayer" class="speech-bubble-layer" aria-hidden="true"></div>
     </div>
     <footer class="control-bar">
       <div class="status-copy">
@@ -3495,11 +3512,67 @@ function countActiveSpeechBubbles() {
   return n;
 }
 
+function getSpeechBubbleLayer() {
+  return document.getElementById("speechBubbleLayer");
+}
+
 function dismissSpeechBubble(person) {
   if (!person.speechBubble) return;
   person.speechBubble.remove();
   person.speechBubble = null;
   person.el.classList.remove("has-speech");
+}
+
+function updateSpeechBubblePosition(person) {
+  const bubble = person.speechBubble;
+  const layer = getSpeechBubbleLayer();
+  if (!bubble || !layer || document.getElementById("gameScreen").hidden) return;
+
+  const personRect = person.el.getBoundingClientRect();
+  const layerRect = layer.getBoundingClientRect();
+  if (!personRect.width || !layerRect.width) return;
+
+  const pad = 10;
+  const gap = 8;
+  const anchorX = personRect.left + personRect.width / 2 - layerRect.left;
+  const anchorY = personRect.top - layerRect.top;
+  const footY = personRect.bottom - layerRect.top;
+
+  bubble.style.left = anchorX + "px";
+  bubble.classList.remove("person-speech-bubble--below");
+  bubble.style.top = (anchorY - gap) + "px";
+  bubble.style.transform = "translate(-50%, -100%)";
+
+  let dx = 0;
+  let rect = bubble.getBoundingClientRect();
+  if (rect.left < layerRect.left + pad) {
+    dx = layerRect.left + pad - rect.left;
+  } else if (rect.right > layerRect.right - pad) {
+    dx = layerRect.right - pad - rect.right;
+  }
+  if (dx) {
+    bubble.style.transform = "translate(calc(-50% + " + dx + "px), -100%)";
+    rect = bubble.getBoundingClientRect();
+  }
+
+  if (rect.top < layerRect.top + pad) {
+    bubble.classList.add("person-speech-bubble--below");
+    bubble.style.top = (footY + gap) + "px";
+    bubble.style.transform = dx
+      ? "translate(calc(-50% + " + dx + "px), 0)"
+      : "translate(-50%, 0)";
+    rect = bubble.getBoundingClientRect();
+    if (rect.bottom > layerRect.bottom - pad) {
+      const pullUp = rect.bottom - (layerRect.bottom - pad);
+      bubble.style.top = (footY + gap - pullUp) + "px";
+    }
+  }
+}
+
+function updateAllSpeechBubblePositions() {
+  for (let i = 0; i < peopleRoster.length; i++) {
+    if (peopleRoster[i].speechBubble) updateSpeechBubblePosition(peopleRoster[i]);
+  }
 }
 
 function clearAllSpeechBubbles() {
@@ -3526,13 +3599,16 @@ function pickSpeechLine(pool) {
 
 function showSpeechBubble(person, text) {
   if (!text) return;
+  const layer = getSpeechBubbleLayer();
+  if (!layer) return;
   dismissSpeechBubble(person);
   const bubble = document.createElement("div");
   bubble.className = "person-speech-bubble";
   bubble.textContent = text;
-  person.el.appendChild(bubble);
+  layer.appendChild(bubble);
   person.speechBubble = bubble;
   person.el.classList.add("has-speech");
+  updateSpeechBubblePosition(person);
   window.setTimeout(function () {
     if (person.speechBubble === bubble) dismissSpeechBubble(person);
   }, SPEECH_BUBBLE_MS);
@@ -3597,6 +3673,7 @@ function sizePeopleForMap() {
   const scene = document.querySelector(".game-scene").getBoundingClientRect();
   const width = Math.max(1, Math.min(scene.width / MAP_W * 9, scene.height / MAP_H * 9));
   for (const person of peopleRoster) person.el.style.width = width + "px";
+  updateAllSpeechBubblePositions();
 }
 
 
@@ -3712,6 +3789,7 @@ function tickPeopleWander(now) {
       person.distance += person.speed * person.direction * dt;
       applyPersonPosition(person);
     }
+    updateAllSpeechBubblePositions();
   }
   requestAnimationFrame(tickPeopleWander);
 }
