@@ -340,6 +340,53 @@
       width: 1.953125%;
       aspect-ratio: 25 / 69;
       height: auto;
+      overflow: visible;
+      z-index: 1;
+    }
+    .map-person.has-speech {
+      z-index: 6;
+    }
+    .person-speech-bubble {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 6px);
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: min(240px, 32vw);
+      padding: 0.45em 0.55em;
+      background: #fffef8;
+      color: #202c0b;
+      font-family: "Pontano Sans", sans-serif;
+      font-size: clamp(10px, 1.05vw, 13px);
+      line-height: 1.3;
+      border-radius: 10px;
+      border: 1.5px solid #202c0b;
+      box-shadow: 0 3px 8px rgba(32, 44, 11, 0.18);
+      z-index: 10;
+      pointer-events: none;
+      text-align: center;
+      white-space: normal;
+    }
+    .person-speech-bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -7px;
+      transform: translateX(-50%);
+      border-width: 7px 6px 0 6px;
+      border-style: solid;
+      border-color: #202c0b transparent transparent transparent;
+    }
+    .person-speech-bubble::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      transform: translateX(-50%);
+      border-width: 5px 4px 0 4px;
+      border-style: solid;
+      border-color: #fffef8 transparent transparent transparent;
+      z-index: 1;
     }
     .map-person .person-body {
       position: absolute;
@@ -896,6 +943,144 @@ const PEOPLE_COUNT = 14;
 const peopleRoster = [];
 let peopleWanderActive = false;
 
+const SPEECH_BUBBLE_MS = 7000;
+const SPEECH_COOLDOWN_MS = 7000;
+const MAX_SPEECH_BUBBLES = 2;
+
+const SPEECH_QUOTES_MID = [
+  "That humming never stops, even at night.",
+  "I miss how quiet this neighborhood used to be.",
+  "It's hard to enjoy a quiet evening anymore.",
+  "They're using so much water. What happens when we run low?",
+  "I'm worried about having enough water during the summer.",
+  "Our community needs that water, too.",
+  "Why does their business get priority over our needs?",
+  "My electricity bill keeps going up. What's going on?",
+  "Why should we pay more for their expansion?",
+  "I can't keep up with these rising utility bills.",
+  "Is all that diesel exhaust safe to breathe?",
+  "My asthma has been bothering me lately.",
+  "What are we breathing when those backup generators turn on?",
+  "I worry about the air quality around our homes.",
+  "Will anyone monitor the air around our neighborhood?"
+];
+
+const SPEECH_QUOTES_LOW = [
+  "I can't remember the last time this neighborhood was quiet.",
+  "The constant noise is driving me crazy.",
+  "I can't even enjoy sitting outside anymore.",
+  "We're being told to conserve water while they use millions of gallons.",
+  "What happens to our water supply when there's a drought?",
+  "Why is a data center using water that our families need?",
+  "I'm starting to worry about our community's water supply.",
+  "My electricity bill has become unaffordable.",
+  "Why are residents paying for the power they need?",
+  "I can barely afford to keep the lights on.",
+  "My asthma has been getting worse, and I'm worried.",
+  "How much diesel exhaust are we breathing?",
+  "Why aren't there more air quality checks near our homes?",
+  "I don't feel comfortable letting my kids play outside."
+];
+
+let speechNextSpawnAt = 0;
+let speechSchedulerActive = false;
+let lastSpeechApprovalTier = null;
+
+function speechQuotePool(approvalValue) {
+  if (approvalValue < 50) return SPEECH_QUOTES_LOW;
+  if (approvalValue <= 90) return SPEECH_QUOTES_MID;
+  return null;
+}
+
+function countActiveSpeechBubbles() {
+  let n = 0;
+  for (let i = 0; i < peopleRoster.length; i++) {
+    if (peopleRoster[i].speechBubble) n++;
+  }
+  return n;
+}
+
+function dismissSpeechBubble(person) {
+  if (!person.speechBubble) return;
+  person.speechBubble.remove();
+  person.speechBubble = null;
+  person.el.classList.remove("has-speech");
+}
+
+function clearAllSpeechBubbles() {
+  for (let i = 0; i < peopleRoster.length; i++) {
+    dismissSpeechBubble(peopleRoster[i]);
+  }
+  speechNextSpawnAt = 0;
+  lastSpeechApprovalTier = null;
+}
+
+function pickSpeechPerson() {
+  const candidates = [];
+  for (let i = 0; i < peopleRoster.length; i++) {
+    if (!peopleRoster[i].speechBubble) candidates.push(peopleRoster[i]);
+  }
+  if (!candidates.length) return null;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function pickSpeechLine(pool) {
+  if (!pool.length) return "";
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function showSpeechBubble(person, text) {
+  if (!text) return;
+  dismissSpeechBubble(person);
+  const bubble = document.createElement("div");
+  bubble.className = "person-speech-bubble";
+  bubble.textContent = text;
+  person.el.appendChild(bubble);
+  person.speechBubble = bubble;
+  person.el.classList.add("has-speech");
+  window.setTimeout(function () {
+    if (person.speechBubble === bubble) {
+      dismissSpeechBubble(person);
+    }
+  }, SPEECH_BUBBLE_MS);
+}
+
+function tickSpeechBubbles() {
+  const gameOn = !document.getElementById("gameScreen").hidden;
+  if (!gameOn || gameOver) {
+    requestAnimationFrame(tickSpeechBubbles);
+    return;
+  }
+
+  const pool = speechQuotePool(shownApproval);
+  const tier = pool === SPEECH_QUOTES_LOW ? "low" : pool ? "mid" : "none";
+  if (tier !== lastSpeechApprovalTier) {
+    clearAllSpeechBubbles();
+    lastSpeechApprovalTier = tier;
+  }
+
+  const now = performance.now();
+  if (
+    pool &&
+    countActiveSpeechBubbles() < MAX_SPEECH_BUBBLES &&
+    now >= speechNextSpawnAt
+  ) {
+    const person = pickSpeechPerson();
+    if (person) {
+      showSpeechBubble(person, pickSpeechLine(pool));
+      speechNextSpawnAt = now + SPEECH_COOLDOWN_MS;
+    }
+  }
+
+  requestAnimationFrame(tickSpeechBubbles);
+}
+
+function ensureSpeechScheduler() {
+  if (speechSchedulerActive) return;
+  speechSchedulerActive = true;
+  requestAnimationFrame(tickSpeechBubbles);
+}
+
 function makePerson() {
   const person = document.createElement("div");
   person.className = "map-person";
@@ -1049,6 +1234,7 @@ function setupPeople() {
     peopleWanderActive = true;
     requestAnimationFrame(tickPeopleWander);
   }
+  ensureSpeechScheduler();
 }
 
 function waterArtLevel(water) {
@@ -1732,6 +1918,12 @@ function startGame() {
   shownLevel = 1;
   shownApproval = 80;
   completedWeeks = 0;
+  clearAllSpeechBubbles();
+  lastSpeechApprovalTier = speechQuotePool(shownApproval)
+    ? shownApproval < 50
+      ? "low"
+      : "mid"
+    : "none";
   hideMapPopup();
   hideTurnFeedback();
   updateWeekDisplay(completedWeeks);
@@ -1870,12 +2062,15 @@ function endTurn() {
     else if (water <= 0) message = "You lost! the river ran dry.";
     else message = "You lost! the community shut you down.";
     gameOver = true;
+    clearAllSpeechBubbles();
   } else if (level === 5 && approval >= 30 && water >= 30) {
     message = "You won! You reached level 5 with enough approval and water to protect the valley.";
     gameOver = true;
+    clearAllSpeechBubbles();
   } else if (turn === 12) {
     message = "You lost! the 12 turns are over.";
     gameOver = true;
+    clearAllSpeechBubbles();
   } else {
     turn++;
     actionUsed = false;
