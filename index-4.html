@@ -3652,7 +3652,12 @@ function ensureSpeechScheduler() {
   speechSchedulerActive = true;
   requestAnimationFrame(tickSpeechBubbles);
 }
-const PEOPLE_ROUTE = [[940, 174], [1035, 174], [1035, 215], [1047, 215], [1047, 420], [1260, 420], [1260, 78], [1090, 78], [1090, 139], [1054, 139], [1054, 174]];
+// Loop through the village, then along the bottom and west side of #communityObject
+// (avoid the top at y≈78 and right at x≈1260).
+const PEOPLE_ROUTE = [
+  [940, 174], [1035, 174], [1035, 215], [1047, 215],
+  [1047, 432], [912, 432], [912, 210], [1054, 210], [1054, 174]
+];
 const PEOPLE_ROUTE_LENGTH = PEOPLE_ROUTE.reduce(function (total, p, index) {
   const q = PEOPLE_ROUTE[(index + 1) % PEOPLE_ROUTE.length];
   return total + Math.hypot(q[0] - p[0], q[1] - p[1]);
